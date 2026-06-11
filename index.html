@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>UniDG: Universal Defect Generation via Defect-Context Editing</title>
-<meta name="description" content="UniDG — a unified model for universal defect generation via Defect-Context Editing, trained on the 300K-sample UDG dataset.">
+<title>UniDG — Large-Scale Universal Defect Generation: Foundation Models and Datasets</title>
+<meta name="description" content="UniDG — a unified model for universal defect generation via Defect-Context Editing, trained on the 300K-sample UDG dataset. arXiv:2604.08915">
 <style>
 :root{
   --parchment:#f5f4ed; --ivory:#faf9f5; --white:#ffffff;
@@ -153,16 +153,16 @@ footer a:hover{color:var(--ivory)}
 <!-- ============ Hero ============ -->
 <header class="hero">
   <div class="container">
-    <div class="overline">Under Review · NeurIPS 2026</div>
-    <h1>UniDG: Universal Defect Generation via Defect-Context Editing</h1>
-    <div class="subtitle">One model, any object, any defect — no per-category fine-tuning.</div>
-    <div class="authors">Anonymous Author(s)</div>
-    <div class="affil">Anonymized for double-blind review</div>
+    <div class="overline">arXiv Preprint · 2604.08915</div>
+    <h1>Large-Scale Universal Defect Generation: Foundation Models and Datasets</h1>
+    <div class="subtitle">UniDG — one model, any object, any defect, no per-category fine-tuning.</div>
+    <div class="authors">Yuanting Fan, Jun Liu, Bin-Bin Gao, Xiaochen Chen,<br>Yuhuan Lin, Zhewei Dai, Jiawei Zhan, Chengjie Wang</div>
+    <div class="affil">arXiv:2604.08915 · April 2026</div>
     <div class="btn-row">
-      <a class="btn btn-dark" href="#" title="Coming soon">
+      <a class="btn btn-dark" href="https://arxiv.org/pdf/2604.08915">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm4 18H6V4h7v5h5v11zM8 12h8v1.5H8V12zm0 3h8v1.5H8V15z"/></svg>
         Paper</a>
-      <a class="btn btn-brand" href="#" title="Coming soon">
+      <a class="btn btn-brand" href="https://arxiv.org/abs/2604.08915">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm7 4-4.5 8h3v6l4.5-8h-3V7z"/></svg>
         arXiv</a>
       <a class="btn btn-dark" href="https://github.com/RetoFan233/UniDG">
@@ -345,9 +345,9 @@ footer a:hover{color:var(--ivory)}
       </div>
       <div>
         <div class="figure-frame" style="margin-top:42px">
-          <img src="static/figures/scaling_iterations.png" alt="Reward scaling across Consistency-RFT iterations">
+          <img src="static/figures/failure_cases_sft.png" alt="UniDG-SFT failure cases corrected by Consistency-RFT">
         </div>
-        <p class="fig-caption"><b>RFT scaling.</b> Rewards improve steadily across Consistency-RFT iterations under Flow-GRPO with defect-aware rewards.</p>
+        <p class="fig-caption"><b>Why Consistency-RFT.</b> UniDG-SFT occasionally drifts from the reference in color, texture, or illumination; Consistency-RFT corrects these failure cases while preserving diversity.</p>
       </div>
     </div>
   </div>
@@ -360,12 +360,14 @@ footer a:hover{color:var(--ivory)}
     <h2>BibTeX</h2>
     <div class="bib-card">
       <button class="copy-btn" id="copyBib">Copy</button>
-      <pre id="bibText">@inproceedings{<span class="key">unidg2026</span>,
-  title     = {UniDG: Universal Defect Generation via Defect-Context Editing},
-  author    = {Anonymous Author(s)},
-  booktitle = {Under review at the 40th Conference on Neural
-               Information Processing Systems (NeurIPS)},
-  year      = {2026}
+      <pre id="bibText">@article{<span class="key">fan2026unidg</span>,
+  title   = {Large-Scale Universal Defect Generation:
+             Foundation Models and Datasets},
+  author  = {Fan, Yuanting and Liu, Jun and Gao, Bin-Bin and
+             Chen, Xiaochen and Lin, Yuhuan and Dai, Zhewei and
+             Zhan, Jiawei and Wang, Chengjie},
+  journal = {arXiv preprint arXiv:2604.08915},
+  year    = {2026}
 }</pre>
     </div>
   </div>
