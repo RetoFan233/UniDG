@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UniDG: Universal Defect Generation via Defect-Context Editing</title>
+<meta name="description" content="UniDG — a unified model for universal defect generation via Defect-Context Editing, trained on the 300K-sample UDG dataset.">
+<style>
+:root{
+  --parchment:#f5f4ed; --ivory:#faf9f5; --white:#ffffff;
+  --near-black:#141413; --dark-surface:#30302e;
+  --terracotta:#c96442; --coral:#d97757;
+  --charcoal:#4d4c48; --olive:#5e5d59; --stone:#87867f; --dark-warm:#3d3d3a;
+  --warm-silver:#b0aea5; --warm-sand:#e8e6dc;
+  --border-cream:#f0eee6; --border-warm:#e8e6dc; --ring-warm:#d1cfc5;
+  --serif:"Anthropic Serif",Georgia,"Times New Roman",serif;
+  --sans:"Anthropic Sans",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  --mono:"Anthropic Mono",ui-monospace,"SF Mono",Menlo,monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{background:var(--parchment);color:var(--near-black);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.container{max-width:1140px;margin:0 auto;padding:0 24px}
+.narrow{max-width:860px;margin:0 auto;padding:0 24px}
+
+/* ---------- Nav ---------- */
+nav{position:sticky;top:0;z-index:100;background:rgba(245,244,237,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--border-cream)}
+.nav-inner{max-width:1140px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;justify-content:space-between}
+.wordmark{font-family:var(--serif);font-weight:500;font-size:22px;color:var(--near-black);text-decoration:none}
+.wordmark em{font-style:normal;color:var(--terracotta)}
+.nav-links{display:flex;gap:26px;align-items:center}
+.nav-links a{font-size:15px;color:var(--olive);text-decoration:none;transition:color .15s}
+.nav-links a:hover{color:var(--near-black)}
+.nav-cta{background:var(--terracotta);color:var(--ivory)!important;padding:7px 16px;border-radius:10px;font-weight:500;box-shadow:#c96442 0 0 0 0,#c96442 0 0 0 1px;transition:background .15s}
+.nav-cta:hover{background:#b85a3a}
+@media(max-width:760px){.nav-links a:not(.nav-cta){display:none}}
+
+/* ---------- Hero ---------- */
+.hero{padding:88px 0 48px;text-align:center}
+.overline{font-family:var(--sans);font-size:12px;letter-spacing:1.6px;text-transform:uppercase;color:var(--terracotta);font-weight:500;margin-bottom:22px}
+.hero h1{font-family:var(--serif);font-weight:500;font-size:clamp(34px,5.4vw,60px);line-height:1.12;max-width:980px;margin:0 auto 18px}
+.hero .subtitle{font-size:clamp(18px,2.4vw,24px);font-family:var(--serif);font-weight:500;color:var(--dark-warm);margin-bottom:26px}
+.authors{font-size:17px;color:var(--olive);margin-bottom:8px}
+.authors b{color:var(--near-black);font-weight:500}
+.affil{font-size:15px;color:var(--stone);margin-bottom:34px}
+.btn-row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-bottom:14px}
+.btn{display:inline-flex;align-items:center;gap:8px;font-size:15.5px;font-weight:500;text-decoration:none;padding:10px 20px;border-radius:12px;transition:all .15s}
+.btn svg{width:17px;height:17px;flex:none}
+.btn-dark{background:var(--near-black);color:var(--ivory);border:1px solid var(--dark-surface)}
+.btn-dark:hover{background:var(--dark-surface)}
+.btn-brand{background:var(--terracotta);color:var(--ivory);box-shadow:#c96442 0 0 0 0,#c96442 0 0 0 1px}
+.btn-brand:hover{background:#b85a3a}
+.btn-sand{background:var(--warm-sand);color:var(--charcoal);box-shadow:var(--warm-sand) 0 0 0 0,var(--ring-warm) 0 0 0 1px}
+.btn-sand:hover{box-shadow:var(--warm-sand) 0 0 0 0,#c2c0b6 0 0 0 1px;background:#dedbd0}
+
+/* ---------- Figures & cards ---------- */
+.figure-frame{background:var(--ivory);border:1px solid var(--border-cream);border-radius:20px;padding:18px;box-shadow:rgba(0,0,0,.05) 0 4px 24px}
+.figure-frame img{width:100%;height:auto;display:block;border-radius:10px}
+.fig-caption{font-size:14px;color:var(--stone);line-height:1.5;margin-top:14px;text-align:center}
+.fig-caption b{color:var(--olive);font-weight:500}
+
+section{padding:84px 0}
+.section-label{font-size:12px;letter-spacing:1.6px;text-transform:uppercase;color:var(--terracotta);font-weight:500;margin-bottom:14px}
+h2{font-family:var(--serif);font-weight:500;font-size:clamp(28px,3.4vw,42px);line-height:1.2;margin-bottom:18px}
+.lead{font-size:18px;color:var(--olive);line-height:1.6;max-width:760px}
+
+.abstract-card{background:var(--ivory);border:1px solid var(--border-cream);border-radius:20px;padding:42px 48px;box-shadow:rgba(0,0,0,.05) 0 4px 24px}
+.abstract-card p{font-family:var(--serif);font-size:17.5px;line-height:1.7;color:var(--dark-warm)}
+.abstract-card p+p{margin-top:14px}
+.abstract-card b{font-weight:500;color:var(--near-black)}
+@media(max-width:640px){.abstract-card{padding:28px 24px}}
+
+/* ---------- Dark section ---------- */
+.dark{background:var(--near-black);color:var(--ivory)}
+.dark h2{color:var(--ivory)}
+.dark .lead{color:var(--warm-silver)}
+.dark .section-label{color:var(--coral)}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin:42px 0}
+.stat-card{background:var(--dark-surface);border:1px solid #3d3d3a;border-radius:16px;padding:26px 24px}
+.stat-card .num{font-family:var(--serif);font-weight:500;font-size:38px;line-height:1.1;color:var(--coral)}
+.stat-card .label{font-size:14px;color:var(--warm-silver);margin-top:8px;line-height:1.45}
+.dark .figure-frame{background:var(--dark-surface);border-color:#3d3d3a;box-shadow:none}
+.dark .fig-caption{color:var(--warm-silver)}
+.dark .fig-caption b{color:var(--ivory)}
+
+/* ---------- Feature cards ---------- */
+.feature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-top:42px}
+.feature-card{background:var(--ivory);border:1px solid var(--border-cream);border-radius:16px;padding:30px 28px;box-shadow:rgba(0,0,0,.05) 0 4px 24px}
+.feature-card .step{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:var(--warm-sand);color:var(--terracotta);font-family:var(--serif);font-weight:500;font-size:17px;margin-bottom:16px}
+.feature-card h3{font-family:var(--serif);font-weight:500;font-size:21px;line-height:1.25;margin-bottom:10px}
+.feature-card p{font-size:15px;color:var(--olive);line-height:1.6}
+
+/* ---------- Gallery ---------- */
+.tabs{display:inline-flex;background:var(--warm-sand);border-radius:12px;padding:4px;gap:4px;margin-bottom:26px}
+.tab{border:none;background:transparent;font-family:var(--sans);font-size:15px;font-weight:500;color:var(--charcoal);padding:8px 22px;border-radius:9px;cursor:pointer;transition:all .15s}
+.tab.active{background:var(--ivory);color:var(--near-black);box-shadow:rgba(0,0,0,.05) 0 2px 8px}
+.case-thumbs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:26px}
+.case-thumb{width:64px;height:64px;border-radius:12px;overflow:hidden;border:2px solid transparent;cursor:pointer;padding:0;background:none;box-shadow:0 0 0 1px var(--ring-warm);transition:all .15s}
+.case-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.case-thumb.active{border-color:var(--terracotta);box-shadow:0 0 0 1px var(--terracotta)}
+.gallery-panel{background:var(--ivory);border:1px solid var(--border-cream);border-radius:20px;padding:28px;box-shadow:rgba(0,0,0,.05) 0 4px 24px}
+.gallery-row{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+@media(max-width:860px){.gallery-row{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:560px){.gallery-row{grid-template-columns:repeat(2,1fr)}}
+.gal-item img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;display:block;background:var(--warm-sand)}
+.gal-item .tag{font-size:13px;color:var(--olive);text-align:center;margin-top:8px;font-weight:500}
+.gal-item.ours .tag{color:var(--terracotta)}
+.gal-item.ours img{box-shadow:0 0 0 2px var(--terracotta)}
+
+/* ---------- Tables ---------- */
+.table-wrap{overflow-x:auto;background:var(--ivory);border:1px solid var(--border-cream);border-radius:16px;box-shadow:rgba(0,0,0,.05) 0 4px 24px}
+table{width:100%;border-collapse:collapse;font-size:14.5px;min-width:680px}
+th{font-family:var(--sans);font-weight:500;font-size:13px;letter-spacing:.4px;text-transform:uppercase;color:var(--stone);text-align:left;padding:14px 18px;border-bottom:1px solid var(--border-warm);white-space:nowrap}
+td{padding:12px 18px;border-top:1px solid var(--border-cream);color:var(--dark-warm);white-space:nowrap}
+td:first-child{font-weight:500;color:var(--near-black)}
+tr.ours td{background:#f7efe9}
+tr.ours td:first-child{color:var(--terracotta)}
+td .best{font-weight:600;color:var(--terracotta)}
+.table-note{font-size:13.5px;color:var(--stone);margin-top:12px;line-height:1.5}
+
+/* ---------- BibTeX ---------- */
+.bib-card{position:relative;background:var(--dark-surface);border:1px solid #3d3d3a;border-radius:16px;padding:28px 32px;margin-top:34px}
+.bib-card pre{font-family:var(--mono);font-size:14px;line-height:1.65;color:var(--warm-silver);overflow-x:auto;letter-spacing:-.2px}
+.bib-card .key{color:var(--coral)}
+.copy-btn{position:absolute;top:16px;right:16px;background:var(--near-black);color:var(--warm-silver);border:1px solid #3d3d3a;border-radius:9px;font-family:var(--sans);font-size:13px;font-weight:500;padding:7px 14px;cursor:pointer;transition:all .15s}
+.copy-btn:hover{color:var(--ivory);border-color:var(--stone)}
+
+footer{background:var(--near-black);border-top:1px solid var(--dark-surface);padding:40px 0;text-align:center}
+footer p{font-size:14px;color:var(--stone)}
+footer a{color:var(--warm-silver);text-decoration:none}
+footer a:hover{color:var(--ivory)}
+.divider{border:none;border-top:1px solid var(--border-warm);max-width:1140px;margin:0 auto}
+.mt-42{margin-top:42px}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <a class="wordmark" href="#">Uni<em>DG</em></a>
+    <div class="nav-links">
+      <a href="#abstract">Abstract</a>
+      <a href="#dataset">UDG Dataset</a>
+      <a href="#method">Method</a>
+      <a href="#gallery">Gallery</a>
+      <a href="#results">Results</a>
+      <a href="#bibtex">BibTeX</a>
+      <a class="nav-cta" href="https://github.com/RetoFan233/UniDG">Code</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ============ Hero ============ -->
+<header class="hero">
+  <div class="container">
+    <div class="overline">Under Review · NeurIPS 2026</div>
+    <h1>UniDG: Universal Defect Generation via Defect-Context Editing</h1>
+    <div class="subtitle">One model, any object, any defect — no per-category fine-tuning.</div>
+    <div class="authors">Anonymous Author(s)</div>
+    <div class="affil">Anonymized for double-blind review</div>
+    <div class="btn-row">
+      <a class="btn btn-dark" href="#" title="Coming soon">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm4 18H6V4h7v5h5v11zM8 12h8v1.5H8V12zm0 3h8v1.5H8V15z"/></svg>
+        Paper</a>
+      <a class="btn btn-brand" href="#" title="Coming soon">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm7 4-4.5 8h3v6l4.5-8h-3V7z"/></svg>
+        arXiv</a>
+      <a class="btn btn-dark" href="https://github.com/RetoFan233/UniDG">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.1.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.56 9.56 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.69 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85V21c0 .27.16.59.67.5A10 10 0 0 0 22 12 10 10 0 0 0 12 2z"/></svg>
+        Code</a>
+      <a class="btn btn-sand" href="#dataset">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C7.58 3 4 4.79 4 7v10c0 2.21 3.58 4 8 4s8-1.79 8-4V7c0-2.21-3.58-4-8-4zm0 2c3.87 0 6 1.5 6 2s-2.13 2-6 2-6-1.5-6-2 2.13-2 6-2zm6 12c0 .5-2.13 2-6 2s-6-1.5-6-2v-2.23C7.61 15.55 9.72 16 12 16s4.39-.45 6-1.23V17zm0-5c0 .5-2.13 2-6 2s-6-1.5-6-2V9.77C7.61 10.55 9.72 11 12 11s4.39-.45 6-1.23V12z"/></svg>
+        UDG Dataset</a>
+    </div>
+  </div>
+</header>
+
+<!-- ============ Teaser ============ -->
+<div class="container" style="padding-bottom:64px">
+  <div class="figure-frame">
+    <img src="static/figures/teaser.png" alt="UniDG teaser: universal defect generation across industrial, natural, and medical scenarios">
+  </div>
+  <p class="fig-caption"><b>Universal defect generation.</b> Given a reference defect, a target image, and a target mask, UniDG synthesizes realistic, spatially precise defects across industrial, natural, and medical scenarios — without per-category fine-tuning, and without ever training on MVTec-AD or VisA.</p>
+</div>
+
+<hr class="divider">
+
+<!-- ============ Abstract ============ -->
+<section id="abstract">
+  <div class="narrow">
+    <div class="section-label">Abstract</div>
+    <h2>Defect synthesis as reference-conditioned local editing</h2>
+    <div class="abstract-card mt-42">
+      <p>Generating realistic visual defects is crucial for alleviating the scarcity of abnormal samples in anomaly detection, yet existing methods often rely on category-specific few-shot adaptation and struggle to generalize across objects, defect types, and domains. This limitation stems in part from the lack of paired defect editing data and the fine-grained nature of defect appearance, where subtle variations in scale, texture, and morphology must be preserved while maintaining consistency with the target scene.</p>
+      <p>To address this challenge, we introduce <b>UDG</b>, a dataset of 300K normal–abnormal–mask–caption quadruplets curated from diverse defect-related scenarios, and present <b>UniDG</b>, a unified model for universal defect generation. UniDG formulates defect synthesis as <b>Defect-Context Editing</b>: it extracts reference defect context with adaptive cropping, organizes reference and target inputs in a structured diptych format, and fuses multimodal conditions through MM-DiT attention. We further develop a two-stage training strategy, <b>Diversity-SFT</b> followed by <b>Consistency-RFT</b>, to improve synthesis diversity, realism, and reference consistency.</p>
+      <p>Without per-category fine-tuning or using MVTec-AD/VisA for training, UniDG outperforms prior few-shot anomaly generation and image insertion/editing baselines in both synthesis quality and downstream single- and multi-class anomaly detection/localization.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Dataset (dark) ============ -->
+<section class="dark" id="dataset">
+  <div class="container">
+    <div class="section-label">The UDG Dataset</div>
+    <h2>300K paired quadruplets, curated by a multi-agent pipeline</h2>
+    <p class="lead">Three agents — an Inpainting Agent that recovers pixel-aligned normal counterparts, a Captioner Agent that writes structured multi-level captions, and a Verifier Agent that filters low-quality pairs — convert 50 public defect-related datasets into normal–abnormal–mask–caption quadruplets.</p>
+    <div class="stat-grid">
+      <div class="stat-card"><div class="num">300K</div><div class="label">normal–abnormal–mask–caption quadruplets</div></div>
+      <div class="stat-card"><div class="num">50</div><div class="label">public source datasets, spanning industrial, natural &amp; medical scenarios</div></div>
+      <div class="stat-card"><div class="num">269 → 28</div><div class="label">original defect types, mapped into standardized categories</div></div>
+      <div class="stat-card"><div class="num">23×</div><div class="label">more samples than AnomVerse, with richer per-sample supervision</div></div>
+    </div>
+    <div class="figure-frame">
+      <img src="static/figures/dataset.png" alt="UDG dataset construction pipeline and statistics">
+    </div>
+    <p class="fig-caption"><b>UDG at a glance.</b> The multi-agent curation pipeline and the resulting scenario / defect-category distributions. MVTec-AD and VisA images are strictly excluded from training and reserved for evaluation.</p>
+  </div>
+</section>
+
+<!-- ============ Method ============ -->
+<section id="method">
+  <div class="container">
+    <div class="section-label">Method</div>
+    <h2>Defect-Context Editing, then two stages of training</h2>
+    <p class="lead">UniDG builds on FLUX.1-Fill-dev and FLUX.1-Redux-dev. A cropped reference defect and the masked target image are arranged into a single diptych canvas, and MM-DiT multimodal attention fuses the inpainting latents with reference-defect semantics from a SigLIP encoder.</p>
+    <div class="figure-frame mt-42">
+      <img src="static/figures/overview.png" alt="UniDG framework overview: Defect-Context Editing with MM-DiT, Diversity-SFT, and Consistency-RFT">
+    </div>
+    <p class="fig-caption"><b>Overall framework.</b> (a) Defect-Context Editing with adaptive defect crop, diptych input, and MM-DiT fusion. (b) Diversity-SFT sampling distributions and Consistency-RFT with Flow-GRPO.</p>
+    <div class="feature-grid">
+      <div class="feature-card">
+        <div class="step">1</div>
+        <h3>Defect-Context Editing</h3>
+        <p>Adaptive Defect Crop isolates the reference defect; a structured diptych places reference context and the masked target on one canvas. Normal regularization and defect attention sharpen fidelity and discriminability in the masked region while the background stays untouched.</p>
+      </div>
+      <div class="feature-card">
+        <div class="step">2</div>
+        <h3>Diversity-SFT</h3>
+        <p>Three complementary sampling distributions — single-object defect-fill, single-object intra-defect cross-sampling, and multi-object intra-defect cross-sampling — balance exact reference following, intra-class diversity, and cross-object transferability.</p>
+      </div>
+      <div class="feature-card">
+        <div class="step">3</div>
+        <h3>Consistency-RFT</h3>
+        <p>Online Flow-GRPO with two defect-aware rewards: Defect-Und-Reward scores reference adherence, consistency, reasonability and quality; Defect-Recog-Reward checks category and region following with classifiers and segmenters trained on the 28 UDG categories.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Interactive gallery ============ -->
+<section id="gallery" style="background:var(--ivory);border-top:1px solid var(--border-cream);border-bottom:1px solid var(--border-cream)">
+  <div class="container">
+    <div class="section-label">Interactive Gallery</div>
+    <h2>Cross-domain defect transfer, case by case</h2>
+    <p class="lead">Pick a scenario and a case. The reference defect (left, outlined) is transferred into the masked region of the target image. UniDG is compared against AnyDoor and InsertAnything fine-tuned on the same data.</p>
+    <div class="mt-42">
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-domain="natural">Natural</button>
+        <button class="tab" data-domain="medical">Medical</button>
+      </div>
+      <div class="case-thumbs" id="caseThumbs"></div>
+      <div class="gallery-panel">
+        <div class="gallery-row" id="galleryRow"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Qualitative ============ -->
+<section id="qualitative">
+  <div class="container">
+    <div class="section-label">Qualitative Results</div>
+    <h2>Sharper, more faithful defects than prior paradigms</h2>
+    <p class="lead">Against few-shot anomaly generation methods and image-insertion baselines, UniDG follows the reference color, texture, and illumination more faithfully, and places defects precisely inside the mask-specified region.</p>
+    <div class="figure-frame mt-42">
+      <img src="static/figures/visual_cases.png" alt="Qualitative comparison on MVTec-AD against FSAG and insertion baselines">
+    </div>
+    <p class="fig-caption"><b>Anomaly generation on MVTec-AD</b> against AnomalyDiffusion, AnoGen, DualAnoDiff, SeaS, AnyDoor, and InsertAnything.</p>
+    <div class="figure-frame mt-42">
+      <img src="static/figures/cross_visual_cases.png" alt="Cross-object defect generation compared with proprietary editing models">
+    </div>
+    <p class="fig-caption"><b>Cross-object defect transfer</b> compared with Anomagic and proprietary editors (GPT-Image-1, Seedream 4.5, FLUX2-Pro, Gemini-3-Pro-Image). UDG and Diversity-SFT give UniDG strong cross-object priors even for rare defects.</p>
+  </div>
+</section>
+
+<!-- ============ Results ============ -->
+<section class="dark" id="results">
+  <div class="container">
+    <div class="section-label">Quantitative Results</div>
+    <h2>State of the art — without touching the benchmark</h2>
+    <p class="lead">All numbers on MVTec-AD. FSAG baselines train per category on MVTec-AD itself; UniDG never sees it and uses a single retrieved reference at inference.</p>
+    <div class="stat-grid">
+      <div class="stat-card"><div class="num">77.4</div><div class="label">anomaly classification accuracy — about 10 points over the best prior method</div></div>
+      <div class="stat-card"><div class="num">99.0</div><div class="label">image-level AP for downstream detection</div></div>
+      <div class="stat-card"><div class="num">+11.4%</div><div class="label">PRO-P over AnomalyDiffusion in multi-class segmentation</div></div>
+      <div class="stat-card"><div class="num">+20.5%</div><div class="label">FG-mIoU over AnoGen — stronger defect-category adherence</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="tables" style="padding-top:64px">
+  <div class="container">
+    <h2 style="font-size:clamp(24px,2.6vw,32px)">Single-class detection, classification &amp; synthesis quality</h2>
+    <div class="table-wrap mt-42" style="margin-top:26px">
+      <table>
+        <thead><tr><th>Method</th><th>Acc-C</th><th>AUROC-I</th><th>AP-I</th><th>AUROC-P</th><th>AP-P</th><th>RefAd</th><th>Cons</th><th>Reas</th><th>Qual</th></tr></thead>
+        <tbody>
+          <tr><td>AnomalyDiffusion</td><td>68.4</td><td>97.9</td><td>98.9</td><td>96.6</td><td>75.4</td><td>3.84</td><td>3.97</td><td>4.18</td><td>4.01</td></tr>
+          <tr><td>AnoGen</td><td>61.4</td><td>97.0</td><td>95.0</td><td>98.3</td><td>63.3</td><td>3.50</td><td>3.87</td><td>3.91</td><td>3.77</td></tr>
+          <tr><td>DualAnoDiff</td><td>64.0</td><td>94.9</td><td>96.6</td><td>97.5</td><td>66.0</td><td>3.32</td><td>3.57</td><td>3.67</td><td>3.55</td></tr>
+          <tr><td>SeaS</td><td>59.1</td><td>96.2</td><td>95.5</td><td>98.0</td><td>68.2</td><td>3.26</td><td>3.76</td><td>3.74</td><td>3.58</td></tr>
+          <tr><td>AnyDoor</td><td>61.8</td><td>80.3</td><td>80.7</td><td>88.1</td><td>18.1</td><td>3.48</td><td>3.76</td><td>3.83</td><td>3.70</td></tr>
+          <tr><td>InsertAnything</td><td>63.6</td><td>95.3</td><td>95.5</td><td>97.9</td><td>64.1</td><td>3.81</td><td>3.98</td><td>4.12</td><td>3.99</td></tr>
+          <tr class="ours"><td>UniDG-SFT</td><td>74.9</td><td>98.0</td><td>98.6</td><td><span class="best">98.8</span></td><td>77.0</td><td>3.90</td><td>4.15</td><td>4.18</td><td>4.09</td></tr>
+          <tr class="ours"><td>UniDG-RFT</td><td><span class="best">77.4</span></td><td><span class="best">98.4</span></td><td><span class="best">99.0</span></td><td><span class="best">98.8</span></td><td><span class="best">77.3</span></td><td><span class="best">4.04</span></td><td><span class="best">4.21</span></td><td><span class="best">4.20</span></td><td><span class="best">4.24</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-note">Downstream detectors and classifiers are trained on 500 generated images per defect class. RefAd / Cons / Reas / Qual are MLLM-based scores averaged over Gemini-3-Pro and GPT-5.1.</p>
+
+    <h2 style="font-size:clamp(24px,2.6vw,32px);margin-top:64px">Multi-class anomaly semantic segmentation</h2>
+    <div class="table-wrap" style="margin-top:26px">
+      <table>
+        <thead><tr><th>Method</th><th>AUROC-I</th><th>AP-I</th><th>AUROC-P</th><th>AP-P</th><th>PRO-P</th><th>mIoU</th><th>FG-mIoU</th></tr></thead>
+        <tbody>
+          <tr><td>AnomalyDiffusion</td><td>92.79</td><td>96.24</td><td>95.90</td><td>61.41</td><td>81.82</td><td>37.87</td><td>23.83</td></tr>
+          <tr><td>AnoGen</td><td>93.10</td><td>96.20</td><td>94.85</td><td>63.32</td><td>79.54</td><td>39.72</td><td>26.45</td></tr>
+          <tr><td>DualAnoDiff</td><td>91.00</td><td>95.40</td><td>95.31</td><td>63.19</td><td>79.96</td><td>39.43</td><td>26.27</td></tr>
+          <tr><td>SeaS</td><td>89.29</td><td>93.76</td><td>95.89</td><td>60.98</td><td>81.01</td><td>35.41</td><td>20.48</td></tr>
+          <tr><td>AnyDoor</td><td>90.59</td><td>95.58</td><td>91.32</td><td>50.56</td><td>79.10</td><td>27.10</td><td>11.11</td></tr>
+          <tr><td>InsertAnything</td><td>84.97</td><td>91.76</td><td>93.96</td><td>54.63</td><td>77.45</td><td>31.14</td><td>15.63</td></tr>
+          <tr class="ours"><td>UniDG-SFT</td><td>95.13</td><td>97.81</td><td><span class="best">97.99</span></td><td>71.32</td><td>90.98</td><td>41.81</td><td>28.52</td></tr>
+          <tr class="ours"><td>UniDG-RFT</td><td><span class="best">96.49</span></td><td><span class="best">98.24</span></td><td>97.83</td><td><span class="best">72.53</span></td><td><span class="best">91.12</span></td><td><span class="best">44.21</span></td><td><span class="best">31.87</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-note">A unified multi-class semantic segmentation U-Net (73 defect classes + background) is trained on all generated data — the deployment-realistic setting.</p>
+
+    <div class="feature-grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+      <div>
+        <div class="figure-frame" style="margin-top:42px">
+          <img src="static/figures/gsb.png" alt="Good-Same-Bad human evaluation of Consistency-RFT">
+        </div>
+        <p class="fig-caption"><b>Human evaluation (30 raters).</b> Good–Same–Bad comparison of UniDG-RFT vs. UniDG-SFT: RFT wins on reference adherence (69.2% Good), consistency, reasonability, and quality.</p>
+      </div>
+      <div>
+        <div class="figure-frame" style="margin-top:42px">
+          <img src="static/figures/scaling_iterations.png" alt="Reward scaling across Consistency-RFT iterations">
+        </div>
+        <p class="fig-caption"><b>RFT scaling.</b> Rewards improve steadily across Consistency-RFT iterations under Flow-GRPO with defect-aware rewards.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ BibTeX ============ -->
+<section class="dark" id="bibtex">
+  <div class="narrow">
+    <div class="section-label">Citation</div>
+    <h2>BibTeX</h2>
+    <div class="bib-card">
+      <button class="copy-btn" id="copyBib">Copy</button>
+      <pre id="bibText">@inproceedings{<span class="key">unidg2026</span>,
+  title     = {UniDG: Universal Defect Generation via Defect-Context Editing},
+  author    = {Anonymous Author(s)},
+  booktitle = {Under review at the 40th Conference on Neural
+               Information Processing Systems (NeurIPS)},
+  year      = {2026}
+}</pre>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>UniDG · Universal Defect Generation via Defect-Context Editing · <a href="https://github.com/RetoFan233/UniDG">github.com/RetoFan233/UniDG</a></p>
+  <p style="margin-top:8px">Page design inspired by the warm editorial language of <a href="https://claude.com">Claude</a>.</p>
+</footer>
+
+<script>
+const CASES = { natural: ['1','2','3','4'], medical: ['1','2'] };
+const ITEMS = [
+  ['ref_overlay.png','Reference defect',''],
+  ['tar_overlay.png','Target + mask',''],
+  ['small_unidg.png','UniDG (ours)','ours'],
+  ['small_anydoor.png','AnyDoor',''],
+  ['small_ia.png','InsertAnything','']
+];
+let domain = 'natural', caseId = '1';
+const thumbs = document.getElementById('caseThumbs');
+const row = document.getElementById('galleryRow');
+
+function renderThumbs(){
+  thumbs.innerHTML = '';
+  CASES[domain].forEach(id => {
+    const b = document.createElement('button');
+    b.className = 'case-thumb' + (id === caseId ? ' active' : '');
+    b.innerHTML = `<img src="static/gallery/${domain}/${id}/tar_overlay.png" alt="case ${id}" loading="lazy">`;
+    b.onclick = () => { caseId = id; renderThumbs(); renderRow(); };
+    thumbs.appendChild(b);
+  });
+}
+function renderRow(){
+  row.innerHTML = ITEMS.map(([file,label,cls]) =>
+    `<div class="gal-item ${cls}">
+       <img src="static/gallery/${domain}/${caseId}/${file}" alt="${label}" loading="lazy">
+       <div class="tag">${label}</div>
+     </div>`).join('');
+}
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+  t.classList.add('active');
+  domain = t.dataset.domain; caseId = CASES[domain][0];
+  renderThumbs(); renderRow();
+});
+renderThumbs(); renderRow();
+
+document.getElementById('copyBib').onclick = function(){
+  navigator.clipboard.writeText(document.getElementById('bibText').innerText);
+  this.textContent = 'Copied!';
+  setTimeout(() => this.textContent = 'Copy', 1600);
+};
+</script>
+</body>
+</html>
