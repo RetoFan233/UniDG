@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>UniDG — Large-Scale Universal Defect Generation: Foundation Models and Datasets</title>
-<meta name="description" content="UniDG — a unified model for universal defect generation via Defect-Context Editing, trained on the 300K-sample UDG dataset. arXiv:2604.08915">
+<title>UniDG: Unified Defect Generation via Defect-Context Editing</title>
+<meta name="description" content="UniDG — a unified model for defect generation via Defect-Context Editing, trained on the 300K-sample UDG dataset. NeurIPS 2026 · arXiv:2604.08915">
 <style>
 :root{
   --parchment:#f5f4ed; --ivory:#faf9f5; --white:#ffffff;
@@ -153,11 +153,11 @@ footer a:hover{color:var(--ivory)}
 <!-- ============ Hero ============ -->
 <header class="hero">
   <div class="container">
-    <div class="overline">arXiv Preprint · 2604.08915</div>
-    <h1>Large-Scale Universal Defect Generation: Foundation Models and Datasets</h1>
+    <div class="overline">NeurIPS 2026</div>
+    <h1>UniDG: Unified Defect Generation via Defect-Context Editing</h1>
     <div class="subtitle">UniDG — one model, any object, any defect, no per-category fine-tuning.</div>
-    <div class="authors">Yuanting Fan, Jun Liu, Bin-Bin Gao, Xiaochen Chen,<br>Yuhuan Lin, Zhewei Dai, Jiawei Zhan, Chengjie Wang</div>
-    <div class="affil">arXiv:2604.08915 · April 2026</div>
+    <div class="authors"><b>Yuanting Fan</b><sup>*</sup>, <b>Jun Liu</b><sup>*</sup>, Bin-Bin Gao, Xiaochen Chen,<br>Yuhuan Lin, Zhewei Dai, Jiawei Zhan, <b>Chengjie Wang</b><sup>†</sup></div>
+    <div class="affil">Tencent Youtu Lab · <sup>*</sup>Equal contribution · <sup>†</sup>Corresponding author · arXiv:2604.08915</div>
     <div class="btn-row">
       <a class="btn btn-dark" href="https://arxiv.org/pdf/2604.08915">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm4 18H6V4h7v5h5v11zM8 12h8v1.5H8V12zm0 3h8v1.5H8V15z"/></svg>
@@ -168,6 +168,12 @@ footer a:hover{color:var(--ivory)}
       <a class="btn btn-dark" href="https://github.com/RetoFan233/UniDG">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.1.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.56 9.56 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.69 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85V21c0 .27.16.59.67.5A10 10 0 0 0 22 12 10 10 0 0 0 12 2z"/></svg>
         Code</a>
+      <a class="btn btn-sand" href="https://huggingface.co/retofan23333/UniDG-SFT-LoRA-Release">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10.01 10.01 0 0 0 12 2zm-3.5 7a1.5 1.5 0 1 1-1.5 1.5A1.5 1.5 0 0 1 8.5 9zm7 0a1.5 1.5 0 1 1-1.5 1.5A1.5 1.5 0 0 1 15.5 9zM12 17.5a5.5 5.5 0 0 1-5.1-3.4h10.2A5.5 5.5 0 0 1 12 17.5z"/></svg>
+        UniDG-SFT</a>
+      <a class="btn btn-sand" href="https://huggingface.co/retofan23333/UniDG-RFT-LoRA-Release">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10.01 10.01 0 0 0 12 2zm-3.5 7a1.5 1.5 0 1 1-1.5 1.5A1.5 1.5 0 0 1 8.5 9zm7 0a1.5 1.5 0 1 1-1.5 1.5A1.5 1.5 0 0 1 15.5 9zM12 17.5a5.5 5.5 0 0 1-5.1-3.4h10.2A5.5 5.5 0 0 1 12 17.5z"/></svg>
+        UniDG-RFT</a>
       <a class="btn btn-sand" href="#dataset">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C7.58 3 4 4.79 4 7v10c0 2.21 3.58 4 8 4s8-1.79 8-4V7c0-2.21-3.58-4-8-4zm0 2c3.87 0 6 1.5 6 2s-2.13 2-6 2-6-1.5-6-2 2.13-2 6-2zm6 12c0 .5-2.13 2-6 2s-6-1.5-6-2v-2.23C7.61 15.55 9.72 16 12 16s4.39-.45 6-1.23V17zm0-5c0 .5-2.13 2-6 2s-6-1.5-6-2V9.77C7.61 10.55 9.72 11 12 11s4.39-.45 6-1.23V12z"/></svg>
         UDG Dataset</a>
@@ -292,7 +298,7 @@ footer a:hover{color:var(--ivory)}
     <div class="stat-grid">
       <div class="stat-card"><div class="num">77.4</div><div class="label">anomaly classification accuracy — about 10 points over the best prior method</div></div>
       <div class="stat-card"><div class="num">99.0</div><div class="label">image-level AP for downstream detection</div></div>
-      <div class="stat-card"><div class="num">+11.4%</div><div class="label">PRO-P over AnomalyDiffusion in multi-class segmentation</div></div>
+      <div class="stat-card"><div class="num">+11.2%</div><div class="label">PRO-P over AnomalyDiffusion in multi-class segmentation</div></div>
       <div class="stat-card"><div class="num">+20.5%</div><div class="label">FG-mIoU over AnoGen — stronger defect-category adherence</div></div>
     </div>
   </div>
@@ -360,21 +366,20 @@ footer a:hover{color:var(--ivory)}
     <h2>BibTeX</h2>
     <div class="bib-card">
       <button class="copy-btn" id="copyBib">Copy</button>
-      <pre id="bibText">@article{<span class="key">fan2026unidg</span>,
-  title   = {Large-Scale Universal Defect Generation:
-             Foundation Models and Datasets},
-  author  = {Fan, Yuanting and Liu, Jun and Gao, Bin-Bin and
-             Chen, Xiaochen and Lin, Yuhuan and Dai, Zhewei and
-             Zhan, Jiawei and Wang, Chengjie},
-  journal = {arXiv preprint arXiv:2604.08915},
-  year    = {2026}
+      <pre id="bibText">@inproceedings{<span class="key">fan2026unidg</span>,
+  title     = {UniDG: Unified Defect Generation via Defect-Context Editing},
+  author    = {Fan, Yuanting and Liu, Jun and Gao, Bin-Bin and Chen, Xiaochen and Lin, Yuhuan and Dai, Zhewei and Zhan, Jiawei and Wang, Chengjie},
+  booktitle = {NeurIPS},
+  volume    = {39},
+  year      = {2026},
+  publisher = {Curran Associates, Inc.}
 }</pre>
     </div>
   </div>
 </section>
 
 <footer>
-  <p>UniDG · Universal Defect Generation via Defect-Context Editing · <a href="https://github.com/RetoFan233/UniDG">github.com/RetoFan233/UniDG</a></p>
+  <p>UniDG · Unified Defect Generation via Defect-Context Editing · <a href="https://github.com/RetoFan233/UniDG">github.com/RetoFan233/UniDG</a></p>
   <p style="margin-top:8px">Page design inspired by the warm editorial language of <a href="https://claude.com">Claude</a>.</p>
 </footer>
 
