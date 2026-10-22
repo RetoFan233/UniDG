@@ -1,6 +1,6 @@
-# UniDG: Universal Defect Generation via Defect-Context Editing
+# UniDG: Unified Defect Generation via Defect-Context Editing
 
-**[NeurIPS 2026]** Official code for *"UniDG: Universal Defect Generation via Defect-Context Editing"*
+**[NeurIPS 2026]** Official code for *"UniDG: Unified Defect Generation via Defect-Context Editing"*
 
 [[Paper (arXiv)](https://arxiv.org/abs/2604.08915)] [[UniDG-SFT-LoRA](https://huggingface.co/retofan23333/UniDG-SFT-LoRA-Release)] [[UniDG-RFT-LoRA](https://huggingface.co/retofan23333/UniDG-RFT-LoRA-Release)]
 

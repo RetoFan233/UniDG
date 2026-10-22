@@ -43,15 +43,19 @@ class AnomalySegmentationDataset(Dataset):
         """
         self.data_roots = data_roots
         self.dataset_names = dataset_names
-        self.exclude_datasets = exclude_datasets
+        if split == "train":
+            merged_exclude = list(exclude_datasets or []) + ["mvtec-ad", "visa", "visa_2"]
+        else:
+            merged_exclude = list(exclude_datasets or [])
+        self.exclude_datasets = merged_exclude
         self.require_sft_gen = require_sft_gen
         self.category_mapper = category_mapper
         self.transform = transform
         self.split = split
-        
+
         # 扫描数据集
         logger.info(f"Initializing {split} dataset...")
-        self.scanner = DatasetScanner(data_roots, dataset_names, exclude_datasets, require_sft_gen)
+        self.scanner = DatasetScanner(data_roots, dataset_names, self.exclude_datasets, require_sft_gen)
         self.samples = self.scanner.scan()
         
         if len(self.samples) == 0:

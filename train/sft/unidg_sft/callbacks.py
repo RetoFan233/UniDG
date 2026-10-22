@@ -724,10 +724,15 @@ class TrainingIndustrialCallback(L.Callback):
 
         # 设置测试目录路径
         test_dir = self.training_config.get("preview_dir") or ""
-        if test_dir and os.path.exists(test_dir):
-            final_inference(test_dir)
-        elif test_dir:
-            print(f"Preview directory {test_dir} not found, skipping sample generation")
+        was_training = pl_module.transformer.training
+        try:
+            if test_dir and os.path.exists(test_dir):
+                final_inference(test_dir)
+            elif test_dir:
+                print(f"Preview directory {test_dir} not found, skipping sample generation")
+        finally:
+            if was_training:
+                pl_module.transformer.train()
 
         # 上传图像到wandb
         if self.use_wandb and wandb_images:
@@ -1049,10 +1054,15 @@ class TrainingRecoverCallback(L.Callback):
 
         # 设置测试目录路径
         test_dir = self.training_config.get("preview_dir") or ""
-        if test_dir and os.path.exists(test_dir):
-            final_inference(test_dir)
-        elif test_dir:
-            print(f"Preview directory {test_dir} not found, skipping sample generation")
+        was_training = pl_module.transformer.training
+        try:
+            if test_dir and os.path.exists(test_dir):
+                final_inference(test_dir)
+            elif test_dir:
+                print(f"Preview directory {test_dir} not found, skipping sample generation")
+        finally:
+            if was_training:
+                pl_module.transformer.train()
 
         # 上传图像到wandb
         if self.use_wandb and wandb_images:

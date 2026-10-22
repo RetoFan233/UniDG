@@ -165,18 +165,65 @@ def main():
     logger.info("\n" + "="*60)
     logger.info("Loading Datasets")
     logger.info("="*60)
-    
-    train_dataset = AnomalySegmentationDataset(
-        data_roots=config.data.data_roots,
-        dataset_names=config.data.datasets if config.data.datasets else None,
-        category_mapper=category_mapper,
-        transform=train_transform,
-        split="train"
-    )
-    
-    # 打印类别分布
-    train_dataset.print_class_distribution()
-    
+
+    val_mode = getattr(config.data, "val_mode", "dataset")
+    val_datasets = list(getattr(config.data, "val_datasets", []) or [])
+    train_datasets = list(getattr(config.data, "train_datasets", []) or [])
+    exclude_datasets = list(getattr(config.data, "exclude_datasets", []) or [])
+    require_sft_gen = bool(getattr(config.data, "require_sft_gen", False))
+
+    if val_mode == "dataset":
+        if not train_datasets and config.data.datasets:
+            train_datasets = [
+                d for d in config.data.datasets
+                if d not in val_datasets and d not in exclude_datasets
+            ]
+        train_exclude = list(set(exclude_datasets) | set(val_datasets) | {"mvtec-ad", "visa", "visa_2"})
+        train_dataset = AnomalySegmentationDataset(
+            data_roots=config.data.data_roots,
+            dataset_names=train_datasets or None,
+            exclude_datasets=train_exclude,
+            require_sft_gen=require_sft_gen,
+            category_mapper=category_mapper,
+            transform=train_transform,
+            split="train",
+        )
+        train_dataset.print_class_distribution()
+        val_dataset = None
+        if val_datasets:
+            try:
+                val_dataset = AnomalySegmentationDataset(
+                    data_roots=config.data.data_roots,
+                    dataset_names=val_datasets,
+                    exclude_datasets=None,
+                    require_sft_gen=False,
+                    category_mapper=category_mapper,
+                    transform=val_transform,
+                    split="val",
+                )
+            except ValueError:
+                logger.warning(f"Validation datasets {val_datasets} not found under {config.data.data_roots}; skipping validation.")
+                val_dataset = None
+    else:
+        train_exclude = list(set(exclude_datasets) | {"mvtec-ad", "visa", "visa_2"})
+        full_dataset = AnomalySegmentationDataset(
+            data_roots=config.data.data_roots,
+            dataset_names=config.data.datasets if config.data.datasets else None,
+            exclude_datasets=train_exclude,
+            require_sft_gen=require_sft_gen,
+            category_mapper=category_mapper,
+            transform=train_transform,
+            split="train",
+        )
+        full_dataset.print_class_distribution()
+        val_split_ratio = float(getattr(config.data, "val_split", 0.1))
+        val_size = int(len(full_dataset) * val_split_ratio)
+        train_size = len(full_dataset) - val_size
+        generator = torch.Generator().manual_seed(config.seed)
+        train_dataset, val_dataset = torch.utils.data.random_split(
+            full_dataset, [train_size, val_size], generator=generator
+        )
+
     # 创建数据加载器
     train_loader = torch.utils.data.DataLoader(
         train_dataset,
@@ -187,12 +234,22 @@ def main():
         drop_last=True,
         collate_fn=custom_collate_fn  # 使用自定义collate函数
     )
-    
     logger.info(f"Train loader created: {len(train_loader)} batches")
-    
-    # 验证集(这里简化为None,实际应该划分或使用单独的验证集)
+
     val_loader = None
-    logger.info("Validation loader: None (using train data only)")
+    if val_dataset is not None and len(val_dataset) > 0:
+        val_loader = torch.utils.data.DataLoader(
+            val_dataset,
+            batch_size=config.data.batch_size,
+            shuffle=False,
+            num_workers=config.data.num_workers,
+            pin_memory=True,
+            drop_last=False,
+            collate_fn=custom_collate_fn,
+        )
+        logger.info(f"Validation loader created: {len(val_loader)} batches")
+    else:
+        logger.info("Validation loader: None (using train data only)")
     
     # 创建模型
     logger.info("\n" + "="*60)

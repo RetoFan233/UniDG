@@ -59,7 +59,9 @@ class DatasetScanner:
         """
         self.data_roots = [Path(root) for root in data_roots]
         self.dataset_names = dataset_names
-        self.exclude_datasets = set(exclude_datasets) if exclude_datasets else set()
+        self.exclude_datasets = {
+            name.lower().replace("_", "-") for name in (exclude_datasets or [])
+        }
         self.require_sft_gen = require_sft_gen
         
         # 样本列表
@@ -276,7 +278,7 @@ class DatasetScanner:
                         continue
                 
                 # 检查是否在排除列表中
-                if dataset_name in self.exclude_datasets:
+                if dataset_name.lower().replace("_", "-") in self.exclude_datasets:
                     logger.info(f"Skipping excluded dataset: {dataset_name}")
                     continue
                 
