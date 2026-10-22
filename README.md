@@ -108,11 +108,13 @@ The comparisons use [AnomalyDiffusion](https://github.com/sjtuplayer/anomalydiff
 ## Citation
 
 ```bibtex
-@article{fan2026unidg,
-  title={UniDG: Universal Defect Generation via Defect-Context Editing},
+@inproceedings{fan2026unidg,
+  title={UniDG: Unified Defect Generation via Defect-Context Editing},
   author={Fan, Yuanting and Liu, Jun and Gao, Bin-Bin and Chen, Xiaochen and Lin, Yuhuan and Dai, Zhewei and Zhan, Jiawei and Wang, Chengjie},
-  journal={arXiv preprint arXiv:2604.08915},
-  year={2026}
+  booktitle={Advances in Neural Information Processing Systems},
+  volume={39},
+  year={2026},
+  publisher={Curran Associates, Inc.}
 }
 ```
 
