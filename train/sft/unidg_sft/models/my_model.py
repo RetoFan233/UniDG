@@ -689,7 +689,7 @@ class InsertAnything(L.LightningModule):
             t_ = t.unsqueeze(1).unsqueeze(1)
             x_0_pred = x_t - t_ * pred
             
-            regularization_loss = self._compute_regularization_loss_l2(
+            regularization_loss = self._compute_regularization_loss(
                 target_latent=x_0_pred,  # 使用预测的 x_0
                 original_latent=original_latent,
                 mask_latents=mask_latents,

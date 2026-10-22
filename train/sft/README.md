@@ -1,6 +1,6 @@
 # Diversity-SFT
 
-This stage LoRA-tunes FLUX.1-Fill-dev, conditioned by FLUX.1-Redux-dev, on defect / mask pairs. The paper setting is already filled in: 768 resolution, LoRA rank 256, alpha 256, Prodigy, batch size 8, Sobel edges, and weighted mask attention. WandB is off.
+This stage LoRA-tunes FLUX.1-Fill-dev, conditioned by FLUX.1-Redux-dev, on defect / mask pairs. The paper setting is already filled in: 768 resolution, LoRA rank 256, alpha 256, Prodigy, batch size 8, 14,000 steps, Sobel edges, and weighted mask attention. WandB is off.
 
 Commands are run from the repository root.
 
@@ -31,11 +31,17 @@ Generation/
       refined_mask/
 ```
 
-`train.use_regularization_ok` applies only to `academic_dataset_path`.
+`train.use_regularization_ok` applies only to `academic_dataset_path`. On that root the loss adds the paper's cosine penalty, `ReLU(mean cosine - 0.5)`, on the target-mask latent tokens.
 
-The loader skips these dataset names. They were held out of the paper run:
+Sampling follows the three paper distributions. Each image is a target at most once in each distribution:
 
-`mvtec-ad`, `visa`, `GoodsAD`, `LFSIM`, `RobustAD`, `AFID`, `BTAD`, `Cotton-Fabric`, `Crack500`, `GAPs`, `IPAS`, `ISP-AD`, `KolektorSDD2`, `MTD`, `Magnetic-defect`, `HWZK`, `AITEX`, `BC_Panel`, `LZ_LCDGlass`, `TianZhun`, `YZ_BOTTLECAP1`, `ContinualAD`, `RealIAD2`.
+1. Single Object Defect-Fill uses the same image as reference and target.
+2. Single Object Intra-Defect Cross-Sampling uses another image of the same object and the same raw defect.
+3. Multi-Object Intra-Defect Cross-Sampling uses another object whose defect maps to the same one of the 28 standard names. References can come from either data root.
+
+The reference in (2) and (3) is a random choice among the top 3 of `0.3 * area + 0.4 * connectivity + 0.3 * color`. Color similarity is `exp(-||mean_ref - mean_target||^2 / (2 * 0.1^2))` with RGB means in `[0, 1]`.
+
+`mvtec-ad`, `visa`, and `visa_2` are always left out of training. The extra held-out names from the paper run are listed in `train/sft/unidg_sft/data/diversity_sampling.py`.
 
 To log to WandB, replace `train.wandb: null` with a mapping that includes `project`. Leave it `null` to train without WandB. Set `train.preview_dir` to an existing image folder if you want the callback to write preview edits. An empty value skips that step.
 
@@ -47,7 +53,7 @@ The paper run used 8 GPUs. `batch_size` is the per-device batch.
 accelerate launch --num_processes 8 train/sft/train.py --config train/sft/config.yaml
 ```
 
-A checkpoint is written every 1000 steps:
+Training stops at `train.max_steps` (14,000). A checkpoint is written every 1000 steps:
 
 ```
 runs/sft/unidg_sft/ckpt/<step>/pytorch_lora_weights.safetensors

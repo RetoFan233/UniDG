@@ -1,6 +1,6 @@
 # Consistency-RFT
 
-This stage runs Flow-GRPO on the merged Diversity-SFT model. It trains a new LoRA (rank 64, alpha 128) and scores each sample with the Defect-Und reward, a Qwen3-VL-4B checkpoint. The recognition reward is not used here.
+This stage runs Flow-GRPO on the merged Diversity-SFT model. It trains a new LoRA (rank 64, alpha 128). Each sample is scored by Defect-Und and Defect-Recog with weights 0.5 and 0.5. Defect-Und is a Qwen3-VL-4B checkpoint. Defect-Recog is the released SegFormer-B5 checkpoint; the paper text describes a ResNet-34 classifier plus a ViT-B/16 segmenter, and this repository uses SegFormer-B5 instead. The recognition score is still the mean of classification match, pixel AUROC, pixel AP, and PRO.
 
 Commands are run from the repository root.
 
@@ -37,11 +37,12 @@ pipe.save_pretrained("path/to/FLUX-Fill-SFT-merged")
 | `sft_model` | The merged directory from the step above |
 | `redux_model` | FLUX.1-Redux-dev |
 | `reward_model` | A Qwen3-VL directory that `from_pretrained` can load. This is the merged Defect-Und checkpoint, not a bare LoRA folder. See [the reward guide](../rewards/README.md). |
+| `recog_model` | `final_model.pth` from the SegFormer-B5 trainer |
 | `train_metadata` | Training jsonl |
 | `test_metadata` | Evaluation jsonl |
 | `num_gpus` | The same number you pass to `accelerate launch --num_processes` |
 
-The paper values already in the file: 768 resolution, 6 sampling steps during training, 28 steps at eval, guidance 3.5, noise level 0.8, Sobel strength 1.0, learning rate `3e-4`, batch size 1, 8 images per prompt.
+The appendix values already in the file: 768 resolution, AdamW learning rate `1e-4`, KL coefficient `0.001`, clip range `0.2`, group-wise advantage std, 8 images per prompt, and 37,000 training iterations. Eval uses 28 steps and guidance 3.5. Inside a group of 8, the copies use the `group_num_steps`, `group_guidance_scales`, `group_noise_levels`, and `group_negative_reference` lists. One copy is the appendix default (8 steps, guidance 3.5). A negative reference is a blank reference image. Shorter trajectories are padded so every GPU runs the same number of updates.
 
 `num_gpus` has to match `--num_processes`. The loader also requires
 

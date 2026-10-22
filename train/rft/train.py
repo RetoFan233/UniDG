@@ -226,6 +226,7 @@ class FluxFillReduxDataset(Dataset):
         item["ref_image"] = ref_image
         item["ref_mask"] = ref_mask
         item["tar_mask"] = tar_mask
+        item["sample_slot"] = 0
         
         return item
 
@@ -239,7 +240,8 @@ class FluxFillReduxDataset(Dataset):
         prompt_with_image_paths = [example["prompt_with_image_path"] for example in examples]
         dataset_names = [example["dataset_name"] for example in examples]
         original_defect_names = [example["original_defect_name"] for example in examples]
-        return prompts, metadatas, ref_images, ref_masks, tar_masks, prompt_with_image_paths, dataset_names, original_defect_names
+        sample_slots = [example.get("sample_slot", 0) for example in examples]
+        return prompts, metadatas, ref_images, ref_masks, tar_masks, prompt_with_image_paths, dataset_names, original_defect_names, sample_slots
 
 
 class DistributedKRepeatSampler(Sampler):
@@ -262,7 +264,7 @@ class DistributedKRepeatSampler(Sampler):
             g.manual_seed(self.seed + self.epoch)
             
             indices = torch.randperm(len(self.dataset), generator=g)[:self.m].tolist()
-            repeated_indices = [idx for idx in indices for _ in range(self.k)]
+            repeated_indices = [idx * self.k + slot for idx in indices for slot in range(self.k)]
             shuffled_indices = torch.randperm(len(repeated_indices), generator=g).tolist()
             shuffled_samples = [repeated_indices[i] for i in shuffled_indices]
             
@@ -276,6 +278,40 @@ class DistributedKRepeatSampler(Sampler):
     
     def set_epoch(self, epoch):
         self.epoch = epoch
+
+
+class SlottedDataset(Dataset):
+    """Decode the sampler's index*k+slot key without changing test-set indexing."""
+
+    def __init__(self, base, slots):
+        self.base = base
+        self.slots = slots
+
+    def __len__(self):
+        return len(self.base)
+
+    def __getitem__(self, key):
+        index, slot = divmod(int(key), self.slots)
+        item = self.base[index]
+        item["sample_slot"] = slot
+        return item
+
+
+def sampling_condition(slot, config):
+    slot = int(slot) % len(config.sample.group_num_steps)
+    return (
+        int(config.sample.group_num_steps[slot]),
+        float(config.sample.group_guidance_scales[slot]),
+        float(config.sample.group_noise_levels[slot]),
+        bool(config.sample.group_negative_reference[slot]),
+    )
+
+
+def _pad_time(tensor, length):
+    if tensor.shape[1] >= length:
+        return tensor[:, :length]
+    extra = tensor.new_zeros((tensor.shape[0], length - tensor.shape[1], *tensor.shape[2:]))
+    return torch.cat([tensor, extra], dim=1)
 
 
 def process_diptych_inputs(ref_images, ref_masks, tar_masks, size, sobel_layer=None, 
@@ -384,11 +420,21 @@ def compute_log_prob(transformer, pipeline, sample, j, config):
     """计算log probability"""
     latents = sample["latents"][:, j]
     device = latents.device
-    dtype = latents.dtype
-    
+    steps = int(sample["num_steps"][0].item()) if "num_steps" in sample else int(config.sample.num_steps)
+    if "sigmas" in sample:
+        sigma_len = int(sample["sigma_len"][0].item())
+        used_steps = int(sample["timestep_mask"][0].sum().item())
+        pipeline.scheduler.sigmas = sample["sigmas"][0, :sigma_len].to(device=device)
+        pipeline.scheduler.timesteps = sample["timesteps"][0, :used_steps].to(device=device)
+    else:
+        pipeline.scheduler.set_timesteps(steps, device=device)
+
+    if "guidance_scale" in sample:
+        guidance_value = sample["guidance_scale"].to(device=device)
+    else:
+        guidance_value = torch.full((latents.shape[0],), float(config.sample.guidance_scale), device=device)
     if transformer.module.config.guidance_embeds:
-        guidance = torch.tensor([config.sample.guidance_scale], device=device)
-        guidance = guidance.expand(latents.shape[0])
+        guidance = guidance_value
     else:
         guidance = None
 
@@ -411,7 +457,8 @@ def compute_log_prob(transformer, pipeline, sample, j, config):
         sample["timesteps"][:, j],
         sample["latents"][:, j].float(),
         prev_sample=sample["next_latents"][:, j].float(),
-        noise_level=config.sample.noise_level,
+        noise_level=sample["noise_level"].to(device=device, dtype=torch.float32).view(-1, *([1] * (latents.ndim - 1)))
+        if "noise_level" in sample else config.sample.noise_level,
     )
 
     return prev_sample, log_prob, prev_sample_mean, std_dev_t
@@ -433,7 +480,7 @@ def eval(pipeline, redux, test_dataloader, config, accelerator, global_step, rew
         disable=not accelerator.is_local_main_process,
         position=0,
     ):
-        prompts, prompt_metadata, ref_images, ref_masks, tar_masks, _, dataset_names, original_defect_names = test_batch
+        prompts, prompt_metadata, ref_images, ref_masks, tar_masks, _, dataset_names, original_defect_names, _ = test_batch
         
         # 处理输入数据，生成 diptych
         diptych_images, diptych_masks, processed_ref_images = process_diptych_inputs(
@@ -518,6 +565,7 @@ def save_ckpt(save_dir, transformer, global_step, accelerator, ema, transformer_
 def main(_):
     config = FLAGS.config
     os.environ["UNIDG_REWARD_MODEL"] = config.reward_model
+    os.environ["UNIDG_RECOG_MODEL"] = config.recog_model
     if not os.environ.get("WANDB_API_KEY"):
         os.environ.setdefault("WANDB_MODE", "offline")
 
@@ -651,7 +699,7 @@ def main(_):
     )
 
     train_dataloader = DataLoader(
-        train_dataset,
+        SlottedDataset(train_dataset, config.sample.num_image_per_prompt),
         batch_sampler=train_sampler,
         num_workers=0,
         collate_fn=FluxFillReduxDataset.collate_fn,
@@ -734,7 +782,7 @@ def main(_):
             position=0,
         ):
             train_sampler.set_epoch(epoch * config.sample.num_batches_per_epoch + i)
-            prompts, prompt_metadata, ref_images, ref_masks, tar_masks, prompt_with_image_paths, dataset_names, original_defect_names = next(train_iter)
+            prompts, prompt_metadata, ref_images, ref_masks, tar_masks, prompt_with_image_paths, dataset_names, original_defect_names, sample_slots = next(train_iter)
             
             # 处理输入数据
             diptych_images, diptych_masks, processed_ref_images = process_diptych_inputs(
@@ -746,47 +794,69 @@ def main(_):
                 device=accelerator.device,
                 dtype=inference_dtype
             )
-            
-            # 提取参考图像特征
-            prompt_embeds_list = []
-            pooled_prompt_embeds_list = []
-            
-            for masked_ref_image in processed_ref_images:
-                pipe_prior_output = redux(Image.fromarray(masked_ref_image))
-                prompt_embeds_list.append(pipe_prior_output['prompt_embeds'])
-                pooled_prompt_embeds_list.append(pipe_prior_output['pooled_prompt_embeds'])
-            
-            prompt_embeds = torch.cat(prompt_embeds_list, dim=0)
-            pooled_prompt_embeds = torch.cat(pooled_prompt_embeds_list, dim=0)
-            
-            # 生成图像
-            if config.sample.same_latent:
-                generator = create_generator(prompts, base_seed=epoch*10000+i)
-            else:
-                generator = None
-            
-            with autocast():
-                with torch.no_grad():
-                    images, latents, latent_ids, text_ids, log_probs, masked_image_latents = pipeline_with_logprob(
-                        pipeline,
-                        image=diptych_images,
-                        mask_image=diptych_masks,
-                        prompt_embeds=prompt_embeds,
-                        pooled_prompt_embeds=pooled_prompt_embeds,
-                        num_inference_steps=config.sample.num_steps,
-                        guidance_scale=config.sample.guidance_scale,
-                        output_type="pt",
-                        height=config.resolution,
-                        width=config.resolution * 2,
-                        noise_level=config.sample.noise_level,
-                        strength=1.0,
-                        generator=generator
-                    )
 
-            latents = torch.stack(latents, dim=1)
-            log_probs = torch.stack(log_probs, dim=1)
+            # Within one group the eight copies use different steps, guidance, noise, and negative references.
+            # Every rank pads to the same length so the later all-gather stays aligned.
+            max_steps = int(max(config.sample.group_num_steps))
+            image_parts, latent_parts, log_prob_parts, masked_parts = [], [], [], []
+            embed_parts, pooled_parts, timestep_parts, valid_parts = [], [], [], []
+            step_parts, guidance_parts, noise_parts, sigma_parts, sigma_len_parts = [], [], [], [], []
+            latent_ids = text_ids = None
+            for b in range(len(prompts)):
+                steps, guidance, noise, negative = sampling_condition(sample_slots[b], config)
+                ref_np = processed_ref_images[b]
+                diptych = diptych_images[b]
+                if negative:
+                    ref_np = np.full_like(ref_np, 255)
+                    diptych_arr = np.array(diptych)
+                    diptych_arr[:, : diptych_arr.shape[1] // 2] = 255
+                    diptych = Image.fromarray(diptych_arr)
+                prior = redux(Image.fromarray(ref_np))
+                embed_parts.append(prior["prompt_embeds"])
+                pooled_parts.append(prior["pooled_prompt_embeds"])
+                with autocast():
+                    with torch.no_grad():
+                        images_b, latents_b, latent_ids, text_ids, log_probs_b, masked_b = pipeline_with_logprob(
+                            pipeline,
+                            image=[diptych],
+                            mask_image=[diptych_masks[b]],
+                            prompt_embeds=prior["prompt_embeds"],
+                            pooled_prompt_embeds=prior["pooled_prompt_embeds"],
+                            num_inference_steps=steps,
+                            guidance_scale=guidance,
+                            output_type="pt",
+                            height=config.resolution,
+                            width=config.resolution * 2,
+                            noise_level=noise,
+                            strength=1.0,
+                            generator=None,
+                        )
+                latents_b = torch.stack(latents_b, dim=1)
+                log_probs_b = torch.stack(log_probs_b, dim=1)
+                timesteps_b = pipeline.scheduler.timesteps.view(1, -1)
+                image_parts.append(images_b)
+                latent_parts.append(_pad_time(latents_b, max_steps + 1))
+                log_prob_parts.append(_pad_time(log_probs_b, max_steps))
+                masked_parts.append(masked_b)
+                timestep_parts.append(_pad_time(timesteps_b, max_steps))
+                valid_parts.append(_pad_time(torch.ones_like(timesteps_b), max_steps))
+                step_parts.append(torch.tensor([steps], device=timesteps_b.device))
+                guidance_parts.append(torch.tensor([guidance], device=timesteps_b.device))
+                noise_parts.append(torch.tensor([noise], device=timesteps_b.device))
+                sigma_row = pipeline.scheduler.sigmas.detach().float().view(1, -1)
+                sigma_len_parts.append(torch.tensor([sigma_row.shape[1]], device=sigma_row.device))
+                sigma_parts.append(_pad_time(sigma_row, max_steps + 2))
 
-            timesteps = pipeline.scheduler.timesteps.repeat(config.sample.train_batch_size, 1)
+            images = torch.cat(image_parts, dim=0)
+            latents = torch.cat(latent_parts, dim=0)
+            log_probs = torch.cat(log_prob_parts, dim=0)
+            masked_image_latents = torch.cat(masked_parts, dim=0)
+            prompt_embeds = torch.cat(embed_parts, dim=0)
+            pooled_prompt_embeds = torch.cat(pooled_parts, dim=0)
+            timesteps = torch.cat(timestep_parts, dim=0)
+            timestep_mask = torch.cat(valid_parts, dim=0)
+            sigmas = torch.cat(sigma_parts, dim=0)
+            sigma_lengths = torch.cat(sigma_len_parts, dim=0)
 
             rewards = executor.submit(reward_fn, images, prompts, prompt_metadata, ref_images, ref_masks, tar_masks, dataset_names, original_defect_names, only_strict=True)
             time.sleep(0)
@@ -808,6 +878,12 @@ def main(_):
                 "masked_image_latents": masked_image_latents,
                 "text_ids": text_ids.unsqueeze(0).repeat(len(prompt_ids), 1, 1),
                 "timesteps": timesteps,
+                "sigmas": sigmas,
+                "sigma_len": sigma_lengths,
+                "timestep_mask": timestep_mask,
+                "num_steps": torch.cat(step_parts, dim=0),
+                "guidance_scale": torch.cat(guidance_parts, dim=0),
+                "noise_level": torch.cat(noise_parts, dim=0),
                 "latents": latents[:, :-1],
                 "next_latents": latents[:, 1:],
                 "log_probs": log_probs,
@@ -870,7 +946,7 @@ def main(_):
                 }, step=global_step)
             stat_tracker.clear()
         else:
-            advantages = (gathered_rewards['avg'] - gathered_rewards['avg'].mean()) / (gathered_rewards['avg'].std() + 1e-4)
+            advantages = (gathered_rewards['avg'] - gathered_rewards['avg'].mean()) / (gathered_rewards['avg'].std() + 1e-5)
 
         advantages = torch.as_tensor(advantages)
         samples["advantages"] = (
@@ -930,40 +1006,54 @@ def main(_):
                     disable=not accelerator.is_local_main_process,
                 ):
                     with accelerator.accumulate(transformer):
+                        # Padded steps still run the same forward so every rank hits the same collectives.
+                        step_mask = sample["timestep_mask"][:, j].float()
+                        active = float(step_mask.sum()) > 0
+                        eval_j = j if active else 0
                         with autocast():
                             prev_sample, log_prob, prev_sample_mean, std_dev_t = compute_log_prob(
-                                transformer, pipeline, sample, j, config
+                                transformer, pipeline, sample, eval_j, config
                             )
                             if config.train.beta > 0:
                                 with torch.no_grad():
                                     with transformer.module.disable_adapter():
                                         prev_sample_ref, log_prob_ref, prev_sample_mean_ref, std_dev_t_ref = compute_log_prob(
-                                            transformer, pipeline, sample, j, config
+                                            transformer, pipeline, sample, eval_j, config
                                         )
 
                         advantages = torch.clamp(
-                            sample["advantages"][:, j],
+                            sample["advantages"][:, eval_j],
                             -config.train.adv_clip_max,
                             config.train.adv_clip_max,
                         )
-                        ratio = torch.exp(log_prob - sample["log_probs"][:, j])
+                        ratio = torch.exp(log_prob - sample["log_probs"][:, eval_j])
                         unclipped_loss = -advantages * ratio
                         clipped_loss = -advantages * torch.clamp(
                             ratio,
                             1.0 - config.train.clip_range,
                             1.0 + config.train.clip_range,
                         )
-                        policy_loss = torch.mean(torch.maximum(unclipped_loss, clipped_loss))
-                        
+                        per_sample = torch.maximum(unclipped_loss, clipped_loss)
+                        if per_sample.ndim > 1:
+                            per_sample = per_sample.mean(dim=tuple(range(1, per_sample.ndim)))
+                        if active:
+                            policy_loss = (per_sample * step_mask).sum() / step_mask.sum()
+                        else:
+                            policy_loss = per_sample.sum() * 0
+
                         if config.train.beta > 0:
-                            kl_loss = ((prev_sample_mean - prev_sample_mean_ref) ** 2).mean(dim=(1,2), keepdim=True) / (2 * std_dev_t ** 2)
-                            kl_loss = torch.mean(kl_loss)
+                            kl_per = ((prev_sample_mean - prev_sample_mean_ref) ** 2).mean(dim=(1, 2), keepdim=True) / (2 * std_dev_t ** 2)
+                            kl_per = kl_per.view(step_mask.shape[0], -1).mean(dim=1)
+                            if active:
+                                kl_loss = (kl_per * step_mask).sum() / step_mask.sum()
+                            else:
+                                kl_loss = kl_per.sum() * 0
                             loss = policy_loss + config.train.beta * kl_loss
                         else:
                             loss = policy_loss
 
-                        info["approx_kl"].append(0.5 * torch.mean((log_prob - sample["log_probs"][:, j]) ** 2))
-                        info["clipfrac"].append(torch.mean((torch.abs(ratio - 1.0) > config.train.clip_range).float()))
+                        info["approx_kl"].append(0.5 * torch.mean((log_prob - sample["log_probs"][:, eval_j]) ** 2) * (1.0 if active else 0.0))
+                        info["clipfrac"].append(torch.mean((torch.abs(ratio - 1.0) > config.train.clip_range).float()) * (1.0 if active else 0.0))
                         info["policy_loss"].append(policy_loss)
                         if config.train.beta > 0:
                             info["kl_loss"].append(kl_loss)
@@ -983,6 +1073,8 @@ def main(_):
                             wandb.log(info, step=global_step)
                         global_step += 1
                         info = defaultdict(list)
+                        if global_step >= int(config.max_train_steps):
+                            return
                 
                 if config.train.ema:
                     ema.step(transformer_trainable_parameters, global_step)

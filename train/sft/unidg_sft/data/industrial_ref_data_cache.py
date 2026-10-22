@@ -180,7 +180,9 @@ class IndustrialRefDataset(BaseDataset):
                  mask_dir_name="refined_mask",
                  use_cache=True,  # 新增：是否使用缓存
                  force_rebuild_cache=False,# 新增：是否强制重建缓存
-                 use_regularization_ok=False):  #表示是否用inpainting的图像作为原始图像对目标图像重建进行正则化惩罚，避免过于目标图像相似的生成结果。
+                 use_regularization_ok=False,
+                 cross_roots=None,
+                 reset_cross_refs=False):  #表示是否用inpainting的图像作为原始图像对目标图像重建进行正则化惩罚，避免过于目标图像相似的生成结果。
         """
         Args:
             quality_sample_ratio: 质量评估时的采样比例（0.1-1.0），越小越快
@@ -214,17 +216,14 @@ class IndustrialRefDataset(BaseDataset):
         logger.info("Collecting sample metadata...")
         start_time = time.time()
         
-        if self.is_cross_reference:
-            # 使用缓存机制的交叉采样
-            if self.use_cache:
-                # self.samples = self._collect_samples_cross_reference_with_cache()
-                # self.samples = self._collect_samples()
-                self.samples = self._collect_samples() + self._collect_samples_cross_reference_with_cache()
-                # self.samples = self._collect_samples() + self._collect_samples_cross_reference_with_cache()
-            else:
-                self.samples = self._collect_samples() + self._collect_samples_cross_reference_optimized_v2()
-        else:
-            self.samples = self._collect_samples()
+        from .diversity_sampling import collect_diversity_samples
+        self.samples = collect_diversity_samples(
+            self.dataset_root,
+            mask_dir_name=self.mask_dir_name,
+            include_cross=self.is_cross_reference,
+            cross_roots=cross_roots,
+            reset_cross_refs=reset_cross_refs,
+        )
         
         # 应用样本数量限制
         if self.max_samples is not None:

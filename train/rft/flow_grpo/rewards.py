@@ -467,10 +467,14 @@ def defectgen_reward_score(device):
     return _fn
 
 def defectdet_reward_score(device, server_url="http://localhost:8001"):
-    from flow_grpo.ad import ADScorer
-    
-    scorer = ADScorer(server_url=server_url)
-    
+    import os
+    from flow_grpo.recog_reward import SegFormerRecogScorer
+
+    checkpoint = os.environ.get("UNIDG_RECOG_MODEL", "")
+    if not checkpoint or checkpoint.startswith("/path/to/"):
+        raise RuntimeError("Set recog_model in train/rft/config.yaml to the SegFormer-B5 checkpoint")
+    scorer = SegFormerRecogScorer(checkpoint, device=device)
+
     def _fn(images, prompts, metadata, ref_images, ref_masks, tar_masks, dataset_names, original_defect_names):
         """
         评估异常检测质量
@@ -499,24 +503,8 @@ def defectdet_reward_score(device, server_url="http://localhost:8001"):
             tar_masks = (tar_masks * 255).round().clamp(0, 255).to(torch.uint8).cpu().numpy()
             tar_masks = tar_masks.transpose(0, 2, 3, 1)  # NCHW -> NHWC
             tar_masks = [Image.fromarray(image) for image in tar_masks]
-        
-        # 从metadata中提取object_category
-        object_categories = []
-        for meta in metadata:
-            if isinstance(meta, dict) and 'object_category' in meta:
-                object_categories.append(meta['object_category'])
-            else:
-                # 如果metadata中没有object_category，尝试从其他字段推断
-                object_categories.append('unknown')
-        
-        # 调用ADScorer进行评估
-        scores = scorer(
-            images=images,
-            masks=tar_masks,
-            object_categories=object_categories,
-            defect_categories=original_defect_names,
-            dataset_names=dataset_names
-        )
+
+        scores = scorer(images, tar_masks, dataset_names or [], original_defect_names or [])
         
         return scores, {}
     

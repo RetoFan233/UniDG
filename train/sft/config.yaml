@@ -16,7 +16,8 @@ train:
   dataloader_workers: 8
   save_interval: 1000
   sample_interval: 2000
-  max_steps: -1
+  # Paper run stopped at 14,000 iterations.
+  max_steps: 14000
   gradient_checkpointing: true
   save_path: "runs/sft"
   # Each root contains <dataset>/train/NG and <dataset>/train/refined_mask.

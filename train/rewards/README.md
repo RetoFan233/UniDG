@@ -1,6 +1,6 @@
 # Reward models
 
-Consistency-RFT calls one reward: Defect-Und, a Qwen3-VL-4B model that scores how well a generated defect matches the reference. Defect-Recog is a SegFormer-B5 segmenter trained on the same defect masks. The released RFT loop does not call it.
+Consistency-RFT calls both rewards at weight 0.5. Defect-Und is a Qwen3-VL-4B model that scores how well a generated defect matches the reference. Defect-Recog is a SegFormer-B5 segmenter. The paper describes that reward as a ResNet-34 classifier plus a ViT-B/16 segmenter; the released checkpoint and trainer are the SegFormer-B5 update. RFT still reduces its output to the paper's score, the mean of classification match, pixel AUROC, pixel AP, and PRO.
 
 The checkpoints themselves are not in this repository. What is here is the understanding-reward conversation file and the recognition-reward trainer.
 
@@ -34,7 +34,7 @@ RFT loads the reward with `Qwen3VLForConditionalGeneration.from_pretrained`. Aft
 
 ## Defect-Recog-Reward
 
-SegFormer-B5 (`nvidia/mit-b5`), 512 input, batch size 32, AdamW at `6e-5`, 100 epochs. `mvtec-ad` is the validation set. Only datasets that contain an `SFT_Gen` directory are scanned.
+The open-source reward model is SegFormer-B5 (`nvidia/mit-b5`), 28 classes, 512 input, batch size 32, AdamW at `6e-5`, 100 epochs, cross-entropy plus Dice. This replaces the ResNet-34 / ViT-B/16 pair in the paper. `mvtec-ad` is the validation set. Only datasets that contain an `SFT_Gen` directory are scanned. The file RFT loads is `final_model.pth`.
 
 ```bash
 pip install -r requirements.txt

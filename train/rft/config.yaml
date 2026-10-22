@@ -6,6 +6,8 @@
 sft_model: "/path/to/FLUX-Fill-SFT-merged"
 redux_model: "black-forest-labs/FLUX.1-Redux-dev"
 reward_model: "/path/to/Defect-Reward-4B"
+# SegFormer-B5 checkpoint from train/rewards/recog (final_model.pth).
+recog_model: "/path/to/final_model.pth"
 train_metadata: "/path/to/train_metadata.jsonl"
 test_metadata: "/path/to/test_metadata.jsonl"
 
@@ -16,14 +18,23 @@ num_image_per_prompt: 8
 samples_per_epoch_target: 32
 
 resolution: 768
-sample_num_steps: 6
+# Eval uses the appendix setting. Training varies the eight copies in a group.
 eval_num_steps: 28
 guidance_scale: 3.5
 noise_level: 0.8
+group_num_steps: [4, 6, 8, 8, 8, 10, 12, 16]
+group_guidance_scales: [1.5, 2.5, 3.5, 3.5, 5.0, 7.0, 3.5, 1.0]
+group_noise_levels: [0.4, 0.6, 0.8, 1.0, 0.8, 0.5, 1.0, 0.3]
+group_negative_reference: [false, false, false, true, false, true, false, true]
 use_sobel_edge: true
 sobel_edge_strength: 1.0
 
-learning_rate: 3.0e-4
+learning_rate: 1.0e-4
+beta: 0.001
+clip_range: 0.2
+max_train_steps: 37000
+defect_und_weight: 0.5
+defect_recog_weight: 0.5
 save_freq: 30
 eval_freq: 30
 save_dir: "runs/rft"

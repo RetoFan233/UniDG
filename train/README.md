@@ -1,6 +1,6 @@
 # Training
 
-The paper path is Diversity-SFT, then Consistency-RFT. RFT scores samples with the Defect-Und reward. The Defect-Recog reward is trained separately and is not called by the released RFT loop.
+The paper path is Diversity-SFT, then Consistency-RFT. RFT scores each sample with Defect-Und and Defect-Recog at equal weight. The released Defect-Recog model is SegFormer-B5.
 
 Install from the repository root, then edit the `/path/to/...` entries in the yaml you are about to run.
 

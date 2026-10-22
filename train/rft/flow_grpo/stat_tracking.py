@@ -24,9 +24,9 @@ class PerPromptStatTracker:
             prompt_rewards = rewards[prompts == prompt]  # Fix: Recalculate prompt_rewards for each prompt
             mean = np.mean(self.stats[prompt], axis=0, keepdims=True)
             if self.global_std:
-                std = np.std(rewards, axis=0, keepdims=True) + 1e-4  # Use global std of all rewards
+                std = np.std(rewards, axis=0, keepdims=True) + 1e-5  # Use global std of all rewards
             else:
-                std = np.std(self.stats[prompt], axis=0, keepdims=True) + 1e-4
+                std = np.std(self.stats[prompt], axis=0, keepdims=True) + 1e-5
             if type=='grpo':
                 advantages[prompts == prompt] = (prompt_rewards - mean) / std
             elif type=='rwr':

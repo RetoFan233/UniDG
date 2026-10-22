@@ -47,7 +47,7 @@ def custom_collate_fn(batch):
     return collated
 
 
-def build_dataset(training_config, dataset_root, mask_dir_name, use_regularization_ok=False):
+def build_dataset(training_config, dataset_root, mask_dir_name, use_regularization_ok=False, cross_roots=None, reset_cross_refs=False):
     if not dataset_root:
         return None
     return IndustrialRefDataset(
@@ -61,6 +61,8 @@ def build_dataset(training_config, dataset_root, mask_dir_name, use_regularizati
         quality_sample_ratio=training_config["quality_sample_ratio"],
         mask_dir_name=mask_dir_name,
         use_regularization_ok=use_regularization_ok,
+        cross_roots=cross_roots,
+        reset_cross_refs=reset_cross_refs,
     )
 
 
@@ -84,29 +86,30 @@ def main():
         if path and path.startswith("/path/to/"):
             raise SystemExit(f"Set train.{key} in {args.config}")
 
+    roots = []
+    if training_config.get("academic_dataset_path_2"):
+        roots.append((training_config["academic_dataset_path_2"], "refined_mask", False))
+    if training_config.get("academic_dataset_path"):
+        roots.append((
+            training_config["academic_dataset_path"],
+            "refined_mask",
+            training_config.get("use_regularization_ok", False),
+        ))
+    if training_config.get("project_dataset_path"):
+        roots.append((training_config["project_dataset_path"], "pesudo_mask", False))
     datasets = []
-    second = build_dataset(
-        training_config,
-        training_config.get("academic_dataset_path_2"),
-        mask_dir_name="refined_mask",
-    )
-    if second is not None:
-        datasets.append(second)
-    first = build_dataset(
-        training_config,
-        training_config.get("academic_dataset_path"),
-        mask_dir_name="refined_mask",
-        use_regularization_ok=training_config.get("use_regularization_ok", False),
-    )
-    if first is not None:
-        datasets.append(first)
-    project = build_dataset(
-        training_config,
-        training_config.get("project_dataset_path"),
-        mask_dir_name="pesudo_mask",
-    )
-    if project is not None:
-        datasets.append(project)
+    for index, (root, mask_name, regularize) in enumerate(roots):
+        others = [(other, other_mask) for other, other_mask, _ in roots if other != root]
+        built = build_dataset(
+            training_config,
+            root,
+            mask_dir_name=mask_name,
+            use_regularization_ok=regularize,
+            cross_roots=others,
+            reset_cross_refs=index == 0,
+        )
+        if built is not None:
+            datasets.append(built)
     if not datasets:
         raise SystemExit("No dataset path is set.")
     train_dataset = datasets[0]

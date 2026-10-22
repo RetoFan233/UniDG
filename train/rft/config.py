@@ -14,7 +14,7 @@ def unidg():
     with open(os.path.join(here, "config.yaml"), "r") as f:
         user = yaml.safe_load(f)
 
-    for key in ("sft_model", "redux_model", "reward_model", "train_metadata", "test_metadata"):
+    for key in ("sft_model", "redux_model", "reward_model", "recog_model", "train_metadata", "test_metadata"):
         value = str(user.get(key) or "")
         if not value or value.startswith("/path/to/"):
             raise SystemExit(f"Set {key} in train/rft/config.yaml")
@@ -48,7 +48,21 @@ def unidg():
     config.run_name = "unidg_rft"
     config.per_prompt_stat_tracking = True
 
-    config.sample.num_steps = int(user["sample_num_steps"])
+    config.sample.group_num_steps = [int(v) for v in user["group_num_steps"]]
+    config.sample.group_guidance_scales = [float(v) for v in user["group_guidance_scales"]]
+    config.sample.group_noise_levels = [float(v) for v in user["group_noise_levels"]]
+    config.sample.group_negative_reference = [bool(v) for v in user["group_negative_reference"]]
+    group_size = images_per_prompt
+    if not (
+        len(config.sample.group_num_steps)
+        == len(config.sample.group_guidance_scales)
+        == len(config.sample.group_noise_levels)
+        == len(config.sample.group_negative_reference)
+        == group_size
+    ):
+        raise SystemExit("The four group_* lists must each have num_image_per_prompt entries")
+    # Every rank trains this many steps. Shorter group members are padded.
+    config.sample.num_steps = max(config.sample.group_num_steps)
     config.sample.eval_num_steps = int(user["eval_num_steps"])
     config.sample.guidance_scale = float(user["guidance_scale"])
     config.sample.noise_level = float(user["noise_level"])
@@ -56,17 +70,23 @@ def unidg():
     config.sample.test_batch_size = batch_size
     config.sample.num_image_per_prompt = images_per_prompt
     config.sample.num_batches_per_epoch = batches
-    config.sample.global_std = True
+    config.sample.global_std = False
     config.sample.same_latent = False
 
     config.train.batch_size = batch_size
     config.train.gradient_accumulation_steps = batches // 2
     config.train.num_inner_epochs = 1
     config.train.timestep_fraction = 0.99
-    config.train.beta = 0
+    config.train.beta = float(user["beta"])
+    config.train.clip_range = float(user["clip_range"])
     config.train.ema = True
     config.train.learning_rate = float(user["learning_rate"])
     config.train.lora_path = None
+    config.max_train_steps = int(user["max_train_steps"])
+    config.recog_model = user["recog_model"]
 
-    config.reward_fn = {"defectgen_reward": 1.0}
+    config.reward_fn = {
+        "defectgen_reward": float(user["defect_und_weight"]),
+        "defectdet_reward": float(user["defect_recog_weight"]),
+    }
     return config
