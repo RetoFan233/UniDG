@@ -91,12 +91,19 @@ UniDG/
 ├── configs/sam2.1/           # Optional SAM2 config
 ├── assets/mask_templates/    # Contour templates for auto masks
 ├── train/
+│   ├── recover/              # Inpainting Agent (Recover-Anything)
 │   ├── sft/                  # Diversity-SFT
 │   ├── rft/                  # Consistency-RFT
 │   └── rewards/              # Defect-Und data and Defect-Recog trainer
 ├── requirements.txt
 └── train/requirements.txt
 ```
+
+## Acknowledgements
+
+Diversity-SFT and the Inpainting Agent are adapted from [Insert Anything](https://github.com/song-wensong/insert-anything). Consistency-RFT is adapted from [Flow-GRPO](https://github.com/yifan123/flow_grpo). Defect-Und-Reward is fine-tuned with [LLaMA-Factory](https://github.com/hiyouga/LLaMA-Factory). The Fill and Redux pipelines come from [Diffusers](https://github.com/huggingface/diffusers), and the optional foreground segmenter is [SAM 2](https://github.com/facebookresearch/segment-anything-2). FLUX.1-Fill-dev and FLUX.1-Redux-dev are released by Black Forest Labs.
+
+The comparisons use [AnomalyDiffusion](https://github.com/sjtuplayer/anomalydiffusion), [AnoGen](https://github.com/gaobb/AnoGen), [DualAnoDiff](https://github.com/yinyjin/DualAnoDiff), [SeaS](https://github.com/HUST-SLOW/SeaS), and [AnyDoor](https://github.com/ali-vilab/AnyDoor). That evaluation reuses the source images and target masks released with AnomalyDiffusion, and the VisA generations released with SeaS.
 
 ## Citation
 
