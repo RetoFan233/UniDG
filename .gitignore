@@ -40,6 +40,12 @@ cache/
 
 # Logs
 *.log
+logs/
+
+# Training outputs
+runs/
+wandb/
+checkpoints/
 
 # Jupyter
 .ipynb_checkpoints/

@@ -1,0 +1,72 @@
+"""Paper RFT config. Edit config.yaml, then launch with --config train/rft/config.py:unidg."""
+
+import os
+import sys
+
+import yaml
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from base_config import get_config as base_config
+
+
+def unidg():
+    here = os.path.dirname(os.path.abspath(__file__))
+    with open(os.path.join(here, "config.yaml"), "r") as f:
+        user = yaml.safe_load(f)
+
+    for key in ("sft_model", "redux_model", "reward_model", "train_metadata", "test_metadata"):
+        value = str(user.get(key) or "")
+        if not value or value.startswith("/path/to/"):
+            raise SystemExit(f"Set {key} in train/rft/config.yaml")
+
+    num_gpus = int(user["num_gpus"])
+    batch_size = int(user["train_batch_size"])
+    images_per_prompt = int(user["num_image_per_prompt"])
+    target = int(user["samples_per_epoch_target"])
+    denom = num_gpus * batch_size / images_per_prompt
+    batches = int(target / denom)
+    if batches < 2 or batches % 2 != 0:
+        raise SystemExit(
+            "samples_per_epoch_target / (num_gpus * train_batch_size / num_image_per_prompt) "
+            "must be an even integer >= 2. Lower num_gpus or raise samples_per_epoch_target."
+        )
+
+    config = base_config()
+    config.pretrained.model = user["sft_model"]
+    config.pretrained.redux_model = user["redux_model"]
+    config.reward_model = user["reward_model"]
+    config.train_metadata = user["train_metadata"]
+    config.test_metadata = user["test_metadata"]
+    config.resolution = int(user["resolution"])
+    config.mixed_precision = "bf16"
+    config.use_lora = True
+    config.use_sobel_edge = bool(user["use_sobel_edge"])
+    config.sobel_edge_strength = float(user["sobel_edge_strength"])
+    config.save_freq = int(user["save_freq"])
+    config.eval_freq = int(user["eval_freq"])
+    config.save_dir = user["save_dir"]
+    config.run_name = "unidg_rft"
+    config.per_prompt_stat_tracking = True
+
+    config.sample.num_steps = int(user["sample_num_steps"])
+    config.sample.eval_num_steps = int(user["eval_num_steps"])
+    config.sample.guidance_scale = float(user["guidance_scale"])
+    config.sample.noise_level = float(user["noise_level"])
+    config.sample.train_batch_size = batch_size
+    config.sample.test_batch_size = batch_size
+    config.sample.num_image_per_prompt = images_per_prompt
+    config.sample.num_batches_per_epoch = batches
+    config.sample.global_std = True
+    config.sample.same_latent = False
+
+    config.train.batch_size = batch_size
+    config.train.gradient_accumulation_steps = batches // 2
+    config.train.num_inner_epochs = 1
+    config.train.timestep_fraction = 0.99
+    config.train.beta = 0
+    config.train.ema = True
+    config.train.learning_rate = float(user["learning_rate"])
+    config.train.lora_path = None
+
+    config.reward_fn = {"defectgen_reward": 1.0}
+    return config

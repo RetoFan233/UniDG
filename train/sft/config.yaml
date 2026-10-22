@@ -1,0 +1,51 @@
+# Diversity-SFT. Paper setting: 768px, LoRA r=256, Prodigy, batch 8.
+# Point these three paths at your own copies before launching.
+
+flux_fill_path: "black-forest-labs/FLUX.1-Fill-dev"
+flux_redux_path: "black-forest-labs/FLUX.1-Redux-dev"
+dtype: "bfloat16"
+
+model:
+  union_cond_attn: true
+  add_cond_attn: false
+  latent_lora: false
+
+train:
+  batch_size: 8
+  accumulate_grad_batches: 1
+  dataloader_workers: 8
+  save_interval: 1000
+  sample_interval: 2000
+  max_steps: -1
+  gradient_checkpointing: true
+  save_path: "runs/sft"
+  # Each root contains <dataset>/train/NG and <dataset>/train/refined_mask.
+  academic_dataset_path: "/path/to/Generation"
+  academic_dataset_path_2: "/path/to/research_data_2_processed"
+  project_dataset_path: null
+  resolution: 768
+  is_cross_reference: true
+  is_reference_enhance: true
+  reference_augmentation_prob: 0.1
+  num_workers: 8
+  quality_sample_ratio: 0.1
+  use_learnable_sobel_layer: true
+  use_unsupervised_dinov3_condition: false
+  use_weighted_mask_attention: true
+  use_regularization_ok: true
+  # Set wandb to null to train without it.
+  wandb: null
+  resume_from_checkpoint: null
+  run_name: "unidg_sft"
+  lora_config:
+    r: 256
+    lora_alpha: 256
+    init_lora_weights: "gaussian"
+    target_modules: "(.*x_embedder|.*(?<!single_)transformer_blocks\\.[0-9]+\\.norm1\\.linear|.*(?<!single_)transformer_blocks\\.[0-9]+\\.attn\\.to_k|.*(?<!single_)transformer_blocks\\.[0-9]+\\.attn\\.to_q|.*(?<!single_)transformer_blocks\\.[0-9]+\\.attn\\.to_v|.*(?<!single_)transformer_blocks\\.[0-9]+\\.attn\\.to_out\\.0|.*(?<!single_)transformer_blocks\\.[0-9]+\\.ff\\.net\\.2|.*single_transformer_blocks\\.[0-9]+\\.norm\\.linear|.*single_transformer_blocks\\.[0-9]+\\.proj_mlp|.*single_transformer_blocks\\.[0-9]+\\.proj_out|.*single_transformer_blocks\\.[0-9]+\\.attn\\.to_k|.*single_transformer_blocks\\.[0-9]+\\.attn\\.to_q|.*single_transformer_blocks\\.[0-9]+\\.attn\\.to_v|.*single_transformer_blocks\\.[0-9]+\\.attn\\.to_out)"
+  optimizer:
+    type: "Prodigy"
+    params:
+      lr: 1
+      use_bias_correction: true
+      safeguard_warmup: true
+      weight_decay: 0.01

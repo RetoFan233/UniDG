@@ -285,7 +285,7 @@ with gr.Blocks(title="UniDG - Universal Defect Generation", theme=gr.themes.Soft
 - `none`: Direct replacement
 
 ### Tips
-- **Inference Steps**: 30-50 for speed, 50-80 for quality
+- **Inference Steps**: 28 matches the paper
 - **Guidance Scale**: 3.5 is default, higher = more adherence
 - **Seed**: Set a fixed seed for reproducible results
 - **SAM2**: Enable for automatic foreground segmentation (requires SAM2 checkpoint)

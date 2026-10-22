@@ -1,0 +1,29 @@
+# Consistency-RFT (Flow-GRPO).
+# sft_model is a full FLUX.1-Fill pipeline with the Diversity-SFT LoRA merged in.
+# The released RFT LoRA is trained on top of that merged model, at r=64.
+# num_gpus must match `accelerate launch --num_processes`.
+
+sft_model: "/path/to/FLUX-Fill-SFT-merged"
+redux_model: "black-forest-labs/FLUX.1-Redux-dev"
+reward_model: "/path/to/Defect-Reward-4B"
+train_metadata: "/path/to/train_metadata.jsonl"
+test_metadata: "/path/to/test_metadata.jsonl"
+
+num_gpus: 8
+train_batch_size: 1
+num_image_per_prompt: 8
+# Paper used 32 sampled images per epoch before splitting across GPUs.
+samples_per_epoch_target: 32
+
+resolution: 768
+sample_num_steps: 6
+eval_num_steps: 28
+guidance_scale: 3.5
+noise_level: 0.8
+use_sobel_edge: true
+sobel_edge_strength: 1.0
+
+learning_rate: 3.0e-4
+save_freq: 30
+eval_freq: 30
+save_dir: "runs/rft"

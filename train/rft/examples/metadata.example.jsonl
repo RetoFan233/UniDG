@@ -1,0 +1,1 @@
+{"prompt": "A 'scratch' defect from bottle is transfered to another bottle.", "ref_image": "data/bottle/ref_image/000.png", "ref_mask": "data/bottle/ref_mask/000.png", "tar_mask": "data/bottle/tar_mask/000.png", "object": "bottle", "defect": "scratch", "filename": "000.png", "dataset": "example", "avg_score": 5.0}
