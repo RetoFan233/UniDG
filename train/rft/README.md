@@ -36,10 +36,11 @@ pipe.save_pretrained("path/to/FLUX-Fill-SFT-merged")
 |---|---|
 | `sft_model` | The merged directory from the step above |
 | `redux_model` | FLUX.1-Redux-dev |
-| `reward_model` | A Qwen3-VL directory that `from_pretrained` can load. This is the merged Defect-Und checkpoint, not a bare LoRA folder. See [the reward guide](../rewards/README.md). |
-| `recog_model` | `final_model.pth` from the SegFormer-B5 trainer |
-| `train_metadata` | Training jsonl |
-| `test_metadata` | Evaluation jsonl |
+| `reward_model` | [retofan23333/UniDG-Defect-Und-Reward-Release](https://huggingface.co/retofan23333/UniDG-Defect-Und-Reward-Release), or your own merged Qwen3-VL directory. See [the reward guide](../rewards/README.md). |
+| `recog_model` | `final_model.pth` from [retofan23333/UniDG-Defect-Recog-Reward-Release](https://huggingface.co/retofan23333/UniDG-Defect-Recog-Reward-Release) or the SegFormer-B5 trainer |
+| `data_root` | Parent directory that contains `Generation/` and `research_data_2_processed/` |
+| `train_metadata` | Defaults to `train/rft/train_metadata.jsonl` (3,868 entries, `mvtec-ad`/`visa`/`visa_2` excluded) |
+| `test_metadata` | Defaults to `train/rft/test_metadata.jsonl` (436 entries, `mvtec-ad`/`visa`/`visa_2` excluded) |
 | `num_gpus` | The same number you pass to `accelerate launch --num_processes` |
 
 The appendix values already in the file: 768 resolution, AdamW learning rate `1e-4`, KL coefficient `0.001`, clip range `0.2`, group-wise advantage std, 8 images per prompt, and 37,000 training iterations. Eval uses 28 steps and guidance 3.5. Inside a group of 8, the copies use the `group_num_steps`, `group_guidance_scales`, `group_noise_levels`, and `group_negative_reference` lists. One copy is the appendix default (8 steps, guidance 3.5). A negative reference is a blank reference image. Shorter trajectories are padded so every GPU runs the same number of updates.
@@ -55,10 +56,10 @@ to be an even integer of at least 2. With the defaults (target 32, batch 1, 8 im
 One jsonl line:
 
 ```json
-{"prompt": "A 'scratch' defect from bottle is transfered to another bottle.", "ref_image": "/absolute/path/ref.png", "ref_mask": "/absolute/path/ref_mask.png", "tar_mask": "/absolute/path/tar_mask.png", "filename": "000.png", "dataset": "mvtec-ad", "original_defect": "scratch"}
+{"prompt": "A 'indentation' defect from Aluminum_Camera_Cover is transfered to another Aluminum_Camera_Cover.", "ref_image": "Generation/3CAD/SFT_Gen/ref_image/Aluminum_Camera_Cover-yashang-000195_1.png", "ref_mask": "Generation/3CAD/SFT_Gen/ref_mask/Aluminum_Camera_Cover-yashang-000195_1.png", "tar_mask": "Generation/3CAD/SFT_Gen/tar_mask/Aluminum_Camera_Cover-yashang-000195_1.png", "object": "Aluminum_Camera_Cover", "defect": "indentation", "original_defect": "yashang", "category_id": 17, "filename": "Aluminum_Camera_Cover-yashang-000195_1.png", "dataset": "3CAD", "avg_score": 5.0}
 ```
 
-Required fields are `prompt`, `ref_image`, `ref_mask`, `tar_mask`, and `filename`. Paths are opened as written, so absolute paths are the safe choice. `dataset` and `original_defect` are optional. A one-line sample with placeholder paths is `train/rft/examples/metadata.example.jsonl`. The training set used for the paper is not in this repository.
+Required fields are `prompt`, `ref_image`, `ref_mask`, `tar_mask`, and `filename`. Relative paths are resolved against `data_root`; absolute paths are opened as written. `dataset` and `original_defect` are used by the recognition reward. `train/rft/train_metadata.jsonl` and `train/rft/test_metadata.jsonl` are included in the repository.
 
 ## 3. Launch
 

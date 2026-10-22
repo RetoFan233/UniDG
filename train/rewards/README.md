@@ -2,7 +2,12 @@
 
 Consistency-RFT calls both rewards at weight 0.5. Defect-Und is a Qwen3-VL-4B model that scores how well a generated defect matches the reference. Defect-Recog is a SegFormer-B5 segmenter. The paper describes that reward as a ResNet-34 classifier plus a ViT-B/16 segmenter; the released checkpoint and trainer are the SegFormer-B5 update. RFT still reduces its output to the paper's score, the mean of classification match, pixel AUROC, pixel AP, and PRO.
 
-The checkpoints themselves are not in this repository. What is here is the understanding-reward conversation file and the recognition-reward trainer.
+The released checkpoints are on Hugging Face:
+
+| Model | Backbone | Where |
+|---|---|---|
+| Defect-Und-Reward | Qwen3-VL-4B-Instruct | [retofan23333/UniDG-Defect-Und-Reward-Release](https://huggingface.co/retofan23333/UniDG-Defect-Und-Reward-Release) |
+| Defect-Recog-Reward | SegFormer-B5 (`nvidia/mit-b5`) | [retofan23333/UniDG-Defect-Recog-Reward-Release](https://huggingface.co/retofan23333/UniDG-Defect-Recog-Reward-Release) |
 
 Commands are run from the repository root. The shared image layout is in [train/README.md](../README.md).
 

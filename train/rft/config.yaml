@@ -8,8 +8,10 @@ redux_model: "black-forest-labs/FLUX.1-Redux-dev"
 reward_model: "/path/to/Defect-Reward-4B"
 # SegFormer-B5 checkpoint from train/rewards/recog (final_model.pth).
 recog_model: "/path/to/final_model.pth"
-train_metadata: "/path/to/train_metadata.jsonl"
-test_metadata: "/path/to/test_metadata.jsonl"
+# Directory that contains Generation/ and research_data_2_processed/.
+data_root: "/path/to/data_root"
+train_metadata: "train/rft/train_metadata.jsonl"
+test_metadata: "train/rft/test_metadata.jsonl"
 
 num_gpus: 8
 train_batch_size: 1

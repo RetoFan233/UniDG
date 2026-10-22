@@ -191,14 +191,32 @@ class FluxFillReduxDataset(Dataset):
     """
     数据集类，用于 FluxFill + Redux 模式
     只使用 ref_image, ref_mask, tar_mask，不使用 tar_image
-    jsonl 里的图片路径按原样打开，建议写绝对路径
+    支持相对于 data_root 的路径或绝对路径
     """
-    def __init__(self, metadata_file):
+    EXCLUDED_DATASETS = {"mvtec-ad", "visa", "visa-2"}
+
+    def __init__(self, metadata_file, data_root: str = "", exclude_benchmarks: bool = True):
         self.metadata_file = metadata_file
+        self.data_root = data_root or ""
         with open(self.metadata_file, 'r', encoding='utf-8') as f:
-            self.metadatas = [json.loads(line) for line in f]
-            self.prompts = [item.get('prompt', '') for item in self.metadatas]
-        
+            records = [json.loads(line) for line in f if line.strip()]
+        if exclude_benchmarks:
+            records = [
+                item for item in records
+                if str(item.get("dataset", "")).lower().replace("_", "-") not in self.EXCLUDED_DATASETS
+            ]
+        self.metadatas = records
+        self.prompts = [item.get('prompt', '') for item in self.metadatas]
+        if self.metadatas and not self.data_root:
+            sample_path = self.metadatas[0].get("ref_image", "")
+            if not os.path.isabs(sample_path) and not os.path.exists(sample_path):
+                raise SystemExit("Set data_root in train/rft/config.yaml to the parent directory of Generation/ and research_data_2_processed/.")
+
+    def _resolve(self, path: str) -> str:
+        if os.path.isabs(path) or not self.data_root:
+            return path
+        return os.path.join(self.data_root, path)
+
     def __len__(self):
         return len(self.prompts)
     
@@ -208,10 +226,9 @@ class FluxFillReduxDataset(Dataset):
             "metadata": self.metadatas[idx]
         }
         
-        # 路径按 jsonl 中的字符串打开
-        ref_image_path = self.metadatas[idx]['ref_image']
-        ref_mask_path = self.metadatas[idx]['ref_mask']
-        tar_mask_path = self.metadatas[idx]['tar_mask']
+        ref_image_path = self._resolve(self.metadatas[idx]['ref_image'])
+        ref_mask_path = self._resolve(self.metadatas[idx]['ref_mask'])
+        tar_mask_path = self._resolve(self.metadatas[idx]['tar_mask'])
         
         item["prompt_with_image_path"] = f"{self.prompts[idx]}_{self.metadatas[idx]['filename']}"
         item["dataset_name"] = self.metadatas[idx].get('dataset', 'unknown')
@@ -686,8 +703,9 @@ def main(_):
     )
 
     # config.train_metadata 和 config.test_metadata 应该指向生成的 jsonl 文件
-    train_dataset = FluxFillReduxDataset(config.train_metadata)
-    test_dataset = FluxFillReduxDataset(config.test_metadata)
+    data_root = config.get("data_root", "")
+    train_dataset = FluxFillReduxDataset(config.train_metadata, data_root=data_root, exclude_benchmarks=True)
+    test_dataset = FluxFillReduxDataset(config.test_metadata, data_root=data_root, exclude_benchmarks=True)
 
     train_sampler = DistributedKRepeatSampler( 
         dataset=train_dataset,

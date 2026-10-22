@@ -2,13 +2,11 @@
 
 This is the agent that builds the normal counterpart of a defect image. The paper calls it the Inpainting Agent. The training code calls it Recover-Anything. It is a FLUX.1-Fill-dev LoRA. Given a defect image and a mask, it fills the mask with normal appearance. Diversity-SFT reads those outputs from `train/inpainting_result/<stem>_inpainted.png` when `use_regularization_ok` is on.
 
-The LoRA that produced the released OK images is step 30000 of run `20250917-082135`. That run resumed from step 18000. The file is about 3.5GB because the rank is 512. It is stored at:
+The 30000-step LoRA that produced the released OK images is hosted on Hugging Face at [retofan23333/UniDG-Recover-Anything-LoRA-Release](https://huggingface.co/retofan23333/UniDG-Recover-Anything-LoRA-Release) (`pytorch_lora_weights.safetensors`, rank 512, ~3.5GB):
 
+```bash
+hf download retofan23333/UniDG-Recover-Anything-LoRA-Release --local-dir checkpoints/UniDG-Recover-Anything-LoRA-Release
 ```
-retofan/ckpt/recover_anything/20250917-082135/ckpt/30000/pytorch_lora_weights.safetensors
-```
-
-An earlier run, `industrial_professional_inpainting` step 13000, is already at `retofan/ckpt/insert_anything/industrial_professional_inpainting/`. The OK-image script points at step 30000, not 13000.
 
 MVTec-AD, VisA, and `visa_2` are excluded, along with the other held-out dataset names in `train/sft/unidg_sft/data/diversity_sampling.py`.
 

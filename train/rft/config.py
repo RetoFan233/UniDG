@@ -19,6 +19,10 @@ def unidg():
         if not value or value.startswith("/path/to/"):
             raise SystemExit(f"Set {key} in train/rft/config.yaml")
 
+    data_root = str(user.get("data_root") or "")
+    if data_root.startswith("/path/to/"):
+        data_root = ""
+
     num_gpus = int(user["num_gpus"])
     batch_size = int(user["train_batch_size"])
     images_per_prompt = int(user["num_image_per_prompt"])
@@ -35,6 +39,7 @@ def unidg():
     config.pretrained.model = user["sft_model"]
     config.pretrained.redux_model = user["redux_model"]
     config.reward_model = user["reward_model"]
+    config.data_root = data_root
     config.train_metadata = user["train_metadata"]
     config.test_metadata = user["test_metadata"]
     config.resolution = int(user["resolution"])

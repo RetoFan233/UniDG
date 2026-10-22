@@ -2,7 +2,7 @@
 
 **[NeurIPS 2026]** Official code for *"UniDG: Unified Defect Generation via Defect-Context Editing"*
 
-[[Paper (arXiv)](https://arxiv.org/abs/2604.08915)] [[UniDG-SFT-LoRA](https://huggingface.co/retofan23333/UniDG-SFT-LoRA-Release)] [[UniDG-RFT-LoRA](https://huggingface.co/retofan23333/UniDG-RFT-LoRA-Release)]
+[[Paper (arXiv)](https://arxiv.org/abs/2604.08915)] [[UniDG-SFT-LoRA](https://huggingface.co/retofan23333/UniDG-SFT-LoRA-Release)] [[UniDG-RFT-LoRA](https://huggingface.co/retofan23333/UniDG-RFT-LoRA-Release)] [[Recover-Anything-LoRA](https://huggingface.co/retofan23333/UniDG-Recover-Anything-LoRA-Release)] [[Defect-Und-Reward](https://huggingface.co/retofan23333/UniDG-Defect-Und-Reward-Release)] [[Defect-Recog-Reward](https://huggingface.co/retofan23333/UniDG-Defect-Recog-Reward-Release)]
 
 UniDG transfers a defect from one reference image into a chosen region of a target image. It is built on FLUX.1-Fill-dev and FLUX.1-Redux-dev, and is trained in two stages: Diversity-SFT, then Consistency-RFT (Flow-GRPO).
 
@@ -15,9 +15,9 @@ UniDG transfers a defect from one reference image into a chosen region of a targ
 - [x] Diversity-SFT training code
 - [x] Consistency-RFT training code
 - [x] Reward-model training code (understanding-reward conversations and the recognition-reward trainer)
-- [x] Inpainting Agent code (Recover-Anything). The 30000-step LoRA used to build the normal images is on COS; see [train/recover/README.md](train/recover/README.md)
+- [x] Inpainting Agent code and 30000-step LoRA ([UniDG-Recover-Anything-LoRA](https://huggingface.co/retofan23333/UniDG-Recover-Anything-LoRA-Release))
+- [x] Defect-Und-Reward ([UniDG-Defect-Und-Reward](https://huggingface.co/retofan23333/UniDG-Defect-Und-Reward-Release)) and Defect-Recog-Reward ([UniDG-Defect-Recog-Reward](https://huggingface.co/retofan23333/UniDG-Defect-Recog-Reward-Release)) checkpoints
 - [ ] UDG dataset (about 300K quadruplets)
-- [ ] Defect-Und-Reward and Defect-Recog-Reward checkpoints
 - [ ] UDG-Reward-Bench
 
 ## Install
@@ -120,4 +120,4 @@ The comparisons use [AnomalyDiffusion](https://github.com/sjtuplayer/anomalydiff
 
 ## License
 
-This repository is licensed under the [Apache License 2.0](LICENSE). FLUX.1-dev weights keep the Black Forest Labs license, which is separate from the code license.
+This repository is licensed under the [MIT License](LICENSE). FLUX.1-dev weights keep the Black Forest Labs license, which is separate from the code license.
