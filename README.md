@@ -15,6 +15,7 @@ UniDG transfers a defect from one reference image into a chosen region of a targ
 - [x] Diversity-SFT training code
 - [x] Consistency-RFT training code
 - [x] Reward-model training code (understanding-reward conversations and the recognition-reward trainer)
+- [x] Inpainting Agent code (Recover-Anything). The 30000-step LoRA used to build the normal images is on COS; see [train/recover/README.md](train/recover/README.md)
 - [ ] UDG dataset (about 300K quadruplets)
 - [ ] Defect-Und-Reward and Defect-Recog-Reward checkpoints
 - [ ] UDG-Reward-Bench
@@ -38,6 +39,7 @@ pip install -r train/requirements.txt
 | What you want | Guide |
 |---|---|
 | Generate defects | [unidg/README.md](unidg/README.md) |
+| Build the normal images used by Diversity-SFT | [train/recover/README.md](train/recover/README.md) |
 | Train Diversity-SFT | [train/sft/README.md](train/sft/README.md) |
 | Train Consistency-RFT | [train/rft/README.md](train/rft/README.md) |
 | Train the reward models | [train/rewards/README.md](train/rewards/README.md) |

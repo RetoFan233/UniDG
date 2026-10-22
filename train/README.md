@@ -11,6 +11,7 @@ pip install -r train/requirements.txt
 
 | Stage | Guide | Launch |
 |---|---|---|
+| Inpainting Agent | [recover/README.md](recover/README.md) | `accelerate launch --num_processes 8 train/recover/train.py --config train/recover/config.yaml` |
 | Diversity-SFT | [sft/README.md](sft/README.md) | `accelerate launch --num_processes 8 train/sft/train.py --config train/sft/config.yaml` |
 | Consistency-RFT | [rft/README.md](rft/README.md) | `accelerate launch --num_processes 8 train/rft/train.py --config train/rft/config.py:unidg` |
 | Reward models | [rewards/README.md](rewards/README.md) | see that guide |
@@ -32,4 +33,4 @@ research_data_2_processed/
       refined_mask/
 ```
 
-There is no `train/OK` split. The understanding-reward json and the RFT jsonl point at files inside this tree. Image paths in `train/rewards/und/defect_reward_train.json` are relative to the directory that contains both `Generation/` and `research_data_2_processed/`.
+There is no `train/OK` split in the Diversity-SFT tree. The Inpainting Agent writes `train/inpainting_result/<stem>_inpainted.png` beside `NG/`, and Diversity-SFT reads that file for the cosine penalty. The understanding-reward json and the RFT jsonl point at files inside this tree. Image paths in `train/rewards/und/defect_reward_train.json` are relative to the directory that contains both `Generation/` and `research_data_2_processed/`.

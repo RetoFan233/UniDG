@@ -31,7 +31,7 @@ Generation/
       refined_mask/
 ```
 
-`train.use_regularization_ok` applies only to `academic_dataset_path`. On that root the loss adds the paper's cosine penalty, `ReLU(mean cosine - 0.5)`, on the target-mask latent tokens.
+`train.use_regularization_ok` applies only to `academic_dataset_path`. On that root the loss adds the paper's cosine penalty, `ReLU(mean cosine - 0.5)`, on the target-mask latent tokens. The normal image is `train/inpainting_result/<stem>_inpainted.png`, written by the Inpainting Agent. See [recover/README.md](../recover/README.md).
 
 Sampling follows the three paper distributions. Each image is a target at most once in each distribution:
 
