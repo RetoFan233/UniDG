@@ -120,4 +120,4 @@ The comparisons use [AnomalyDiffusion](https://github.com/sjtuplayer/anomalydiff
 
 ## License
 
-This repository is licensed under the [MIT License](LICENSE). FLUX.1-dev weights keep the Black Forest Labs license, which is separate from the code license.
+This repository is licensed under the [Apache License 2.0](LICENSE). FLUX.1-dev weights keep the Black Forest Labs license, which is separate from the code license.
